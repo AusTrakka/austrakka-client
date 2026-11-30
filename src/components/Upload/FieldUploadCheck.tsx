@@ -18,27 +18,29 @@ interface FieldUploadCheckProps {
   fields: DeducedField[];
   setFields: React.Dispatch<React.SetStateAction<DeducedField[]>>;
   csvData: Sample[];
-  setParseError: (error: string | null) => void;
+  setParseErrors: (errors: string[]) => void;
 }
 
 function FieldUploadCheck(props: FieldUploadCheckProps) {
-  const { fields, setFields, csvData, setParseError } = props;
+  const { fields, setFields, csvData, setParseErrors } = props;
 
   const onTypeChange = (rowData: DeducedField, newType: string) => {
     // biome-ignore lint/nursery/useDestructuring: destructuring to the 3rd element is silly
     const typeCode = typesByName[newType][3];
 
     if (typeCode === 'Q' && !canParseColumnAsNumeric(csvData, rowData.columnName)) {
-      setParseError(
+      setParseErrors([
         `Field "${rowData.columnName}" contains values that cannot be parsed as Numeric`,
-      );
+      ]);
       return;
     }
     if (typeCode === 'T' && !canParseColumnAsDate(csvData, rowData.columnName)) {
-      setParseError(`Field "${rowData.columnName}" contains values that cannot be parsed as Date`);
+      setParseErrors([
+        `Field "${rowData.columnName}" contains values that cannot be parsed as Date`,
+      ]);
       return;
     }
-    setParseError(null);
+    setParseErrors([]);
 
     setFields((prev) => {
       if (!prev) return prev;

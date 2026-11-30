@@ -1,7 +1,7 @@
 import { Close, FileUpload } from '@mui/icons-material';
 import { Alert, Box, Button, IconButton, OutlinedInput, Stack, Typography } from '@mui/material';
 import Grid from '@mui/material/Grid2';
-import Papa from 'papaparse';
+import Papa, { type ParseResult } from 'papaparse';
 import { useEffect, useState } from 'react';
 import { addMetadata, clearMetadata, selectMetadataFilename } from '../../app/projectMetadataSlice';
 import { useAppDispatch, useAppSelector } from '../../app/store';
@@ -35,7 +35,7 @@ function LocalUpload() {
   const [showFieldsTable, setShowFieldsTable] = useState(false);
   const [parsedMetadata, setParsedMetadata] = useState<Sample[]>([]);
   const [parsedFields, setParsedFields] = useState<DeducedField[]>([]);
-  const [parseError, setParseError] = useState<string | null>(null);
+  const [parseErrors, setParseErrors] = useState<string[]>([]);
   const [newTreeName, setNewTreeName] = useState<string | null>(null);
 
   const currentCsvFilename: string | null = useAppSelector((state) =>
@@ -52,8 +52,7 @@ function LocalUpload() {
   const submitButton = () => {
     if (metadataFilePending) {
       // Metadata file
-      // TODO this ought to depend on parsed metadata ready, not input file. Technically a race condition
-      const metadataReady = files.length > 0 && parseError == null;
+      const metadataReady = parsedMetadata.length > 0;
       return (
         <Button
           variant="contained"
@@ -90,23 +89,19 @@ function LocalUpload() {
     function parseCSV(file: File) {
       Papa.parse(file, {
         header: true,
+        transformHeader: (header) => header.trim(),
+        transform: (value) => value.trim(),
         skipEmptyLines: true,
-        complete: (result: any) => {
-          // TODO need to handle papaparse errors and set parseError
-          // TODO probably also trim data values
-
-          const csvData = result.data as Sample[];
-          const fieldNames: string[] = result.meta.fields;
-
-          if (result.meta.fields.length === 0) {
-            setParseError('Unable to parse CSV header');
+        complete: (result: ParseResult<Sample>) => {
+          if (!result.meta.fields || result.meta.fields.length === 0) {
+            setParseErrors(['Unable to parse CSV header']);
             setParsedMetadata([]);
             setParsedFields([]);
             return;
           }
 
-          if (csvData.length === 0) {
-            setParseError('File appears to contain no records');
+          if (result.data.length === 0) {
+            setParseErrors(['File appears to contain no records']);
             setParsedMetadata([]);
             // We do have fields in this case but haven't attempted to deduce types, and there
             // is no point in listing fields if there's no data
@@ -114,10 +109,33 @@ function LocalUpload() {
             return;
           }
 
-          // TODO if we have succeeded, but result.errors is non-empty, show warnings
+          const csvData = result.data;
+          const fieldNames: string[] = result.meta.fields;
 
+          // Parse error which has still resulted in fields & data
+          // Warn the user but currently we let them use the data if they want to
+          const MAX_ERRORS = 10;
+          if (result.errors.length > 0) {
+            let errors: string[] = [
+              'CSV parse error, loaded data may be incorrect:',
+              ...result.errors.map((err) =>
+                err.row ? `Row ${err.row}: ${err.message}` : err.message,
+              ),
+            ];
+            const num_errors = errors.length;
+            if (num_errors > MAX_ERRORS) {
+              errors = [
+                ...errors.slice(0, MAX_ERRORS),
+                `...showing ${MAX_ERRORS} of ${num_errors} errors`,
+              ];
+            }
+            setParseErrors(errors);
+          } else {
+            setParseErrors([]);
+          }
+
+          // TODO need to get errors or warnings from this function
           const fields: DeducedField[] = buildFieldListAndUpdateData(csvData, fieldNames);
-          setParseError(null);
           setParsedMetadata(csvData);
           setParsedFields(fields);
         },
@@ -126,20 +144,17 @@ function LocalUpload() {
     if (metadataFilePending) {
       parseCSV(files[0].file);
     } else {
-      setParseError(null);
+      setParseErrors([]);
     }
-    // TODO may want to hide when there is parseError
-    //   and if not, don't need this variable at all, just base fields table on metadataFilePending
-    setShowFieldsTable(metadataFilePending);
+    setShowFieldsTable(parsedMetadata.length > 0);
 
     // Reset tree name only when tree file added; user may then edit it
     if (treeFilePending) {
       setNewTreeName(`Tree ${nextTreeIndex}`);
     }
-  }, [files, metadataFilePending, treeFilePending, nextTreeIndex]);
+  }, [files, metadataFilePending, parsedMetadata.length, treeFilePending, nextTreeIndex]);
 
   const handleMetadataAdded = async () => {
-    // Needs to validate, and insert data into project redux state
     dispatch(
       addMetadata({
         uploadedData: parsedMetadata,
@@ -263,10 +278,12 @@ function LocalUpload() {
           </Grid>
         </Grid>
         <Grid container spacing={1} size={{ md: 6, xs: 12 }}>
-          {parseError && (
+          {parseErrors.length > 0 && (
             <Grid size={12}>
               <Alert severity="error">
-                <Typography>{parseError}</Typography>
+                {parseErrors.map((err) => (
+                  <Typography key={err}>{err}</Typography>
+                ))}
               </Alert>
             </Grid>
           )}
@@ -276,7 +293,7 @@ function LocalUpload() {
                 fields={parsedFields}
                 setFields={setParsedFields}
                 csvData={parsedMetadata}
-                setParseError={setParseError}
+                setParseErrors={setParseErrors}
               />
             </Grid>
           )}
