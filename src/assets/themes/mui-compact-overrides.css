@@ -47,7 +47,7 @@
   font-size: var(--density-icon-size-md);
 }
 
-.app-container.compact-mode .MuiSvgIcon-fontSizeSmall {
+.app-container.compact-mode .MuiChip-root .MuiSvgIcon-fontSizeSmall {
   font-size: var(--density-icon-size-sm);
 }
 
