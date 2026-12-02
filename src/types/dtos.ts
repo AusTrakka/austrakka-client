@@ -25,6 +25,7 @@ export interface Project {
   status: string;
   // could add auditable fields - created, createdBy
   watermarkTrees: boolean;
+  useCustomColourScheme: boolean;
 }
 
 export interface ProjectPut {
@@ -37,6 +38,7 @@ export interface ProjectPut {
   mergeAlgorithm: MergeAlgorithm;
   status: string;
   watermarkTrees: boolean;
+  useCustomColourScheme: boolean;
 }
 
 export interface ProjectDashboardDetails {
@@ -462,4 +464,24 @@ export interface ProformaSharedEntity {
 
 export interface ProjectOrganisationsPatch {
   organisationNames: string[];
+}
+
+export interface ProjectFieldColours {
+  projectFieldId: number;
+  fieldName: string;
+  nullValueColour: string | null;
+  validValuesColours: {
+    validValueId: number;
+    value: string;
+    colour: string | null;
+  }[];
+}
+
+export interface ProjectFieldColoursPatch {
+  projectFieldId: number;
+  nullValueColour?: string | null;
+  validValuesColours?: {
+    validValueId: number;
+    colour: string | null;
+  }[];
 }

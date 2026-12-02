@@ -150,3 +150,17 @@ export function hexToRgb(hex: string): [number, number, number] {
   const bigint = parseInt(clean, 16);
   return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
 }
+
+export function normaliseHex(input: string): string | null {
+  const HEX_REGEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+  const match = HEX_REGEX.exec(input.trim());
+  if (!match) return null;
+  let hex = match[1].toUpperCase();
+  if (hex.length === 3) {
+    hex = hex
+      .split('')
+      .map((c) => c + c)
+      .join('');
+  }
+  return `#${hex}`;
+}

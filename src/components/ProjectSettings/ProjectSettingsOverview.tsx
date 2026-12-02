@@ -25,6 +25,7 @@ import { isoDateOrNotRecorded } from '../../utilities/dateUtils';
 import { hasPermissionV2ByScope } from '../../utilities/privCheck';
 import { getAvailableProjectDashboards, getOrganisations } from '../../utilities/resourceUtils';
 import BasicPropertiesSection from './BasicPropertiesSection';
+import ColourScheme from './ColourScheme';
 import ParticipatingOrgsSection from './ParticipatingOrgsSection';
 import { useProjectDetails } from './useProjectDetails';
 
@@ -224,6 +225,13 @@ function ProjectSettingsOverview() {
         </Paper>
       </Box>
       <Stack spacing={3}>
+        <ColourScheme
+          projectAbbrev={projectAbbrev}
+          project={projectDetails}
+          editable={isEditor}
+          onSaved={refetchProject}
+          onSaveResult={handleChangesSaved}
+        />
         <BasicPropertiesSection
           projectAbbrev={projectAbbrev}
           canonical={projectDetails}

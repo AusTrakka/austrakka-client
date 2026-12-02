@@ -11,6 +11,8 @@ import type {
   Project,
   ProjectDashboardDetails,
   ProjectDocument,
+  ProjectFieldColours,
+  ProjectFieldColoursPatch,
   ProjectOrganisationsPatch,
   ProjectPut,
   ProjectSummary,
@@ -575,3 +577,16 @@ export const removeProjectOrganisations = async (
   token: string,
 ): Promise<ResponseObject> =>
   await callPATCH(`${projectRoot}/${identifier}/Organisations/Remove`, token, data);
+
+export const getProjectColourScheme = async (
+  identifier: string,
+  token: string,
+): Promise<ResponseObject<{ projectFieldColours: ProjectFieldColours[] }>> =>
+  await callGET(`${projectRoot}/${identifier}/field-value-colours`, token);
+
+export const updateProjectColourScheme = async (
+  identifier: string,
+  data: { projectFieldColours: ProjectFieldColoursPatch[] },
+  token: string,
+): Promise<ResponseObject<{ projectFieldColours: ProjectFieldColours[] }>> =>
+  await callPATCH(`${projectRoot}/${identifier}/field-value-colours`, token, data);
