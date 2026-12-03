@@ -22,7 +22,6 @@ function App() {
         <AppContainer>
           <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="en-gb">
             <Routes>
-              {/* <Route path="dashboard" element={<Navigate to="projects" />} /> */}
               <Route element={<MainMenuLayout />}>
                 <Route path="/" element={<LocalUpload />} />
                 <Route path="upload" element={<LocalUpload />} />

@@ -33,6 +33,7 @@ export interface ProjectMetadataState {
   isDataStale: boolean;
   watermarkTrees: boolean;
   csvFilename: string | null;
+  identifierField: string;
 }
 
 const projectMetadataInitialStateCreator = (projectAbbrev: string): ProjectMetadataState => ({
@@ -51,6 +52,7 @@ const projectMetadataInitialStateCreator = (projectAbbrev: string): ProjectMetad
   isDataStale: false,
   watermarkTrees: false,
   csvFilename: null,
+  identifierField: SAMPLE_ID_FIELD,
 });
 
 interface ProjectMetadataSliceState {
@@ -67,23 +69,33 @@ interface AddMetadataParams {
   uploadedData: Sample[];
   uploadedFields: Field[];
   filename: string;
+  // Sample identifier column for matching to e.g. tree nodes; defaults to Seq_ID (SAMPLE_ID_FIELD) if not provided.
+  identifierField?: string;
 }
 
-const fieldToProjectField = (field: Field, idx: number): ProjectField => ({
+const fieldToProjectField = (
+  field: Field,
+  idx: number,
+  identifierField: string,
+): ProjectField => ({
   ...field,
   projectFieldId: idx,
   fieldName: field.columnName,
-  fieldSource: field.columnName === SAMPLE_ID_FIELD ? FieldSource.BOTH : FieldSource.SAMPLE,
+  fieldSource: field.columnName === identifierField ? FieldSource.BOTH : FieldSource.SAMPLE,
   hidden: false,
   analysisLabels: [],
   createdBy: 'upload', // TODO why is this here?
 });
 
-const fieldToProjectViewField = (field: Field, idx: number): ProjectViewField => ({
+const fieldToProjectViewField = (
+  field: Field,
+  idx: number,
+  identifierField: string,
+): ProjectViewField => ({
   ...field,
   projectFieldId: idx,
   projectFieldName: field.columnName,
-  fieldSource: field.columnName === SAMPLE_ID_FIELD ? FieldSource.BOTH : FieldSource.SAMPLE,
+  fieldSource: field.columnName === identifierField ? FieldSource.BOTH : FieldSource.SAMPLE,
   hidden: false,
 });
 
@@ -92,7 +104,8 @@ export const projectMetadataSlice = createSlice({
   initialState,
   reducers: {
     addMetadata: (state, action: PayloadAction<AddMetadataParams>) => {
-      const { uploadedData, uploadedFields, filename } = action.payload;
+      const { uploadedData, uploadedFields, filename, identifierField } = action.payload;
+      const resolvedIdentifierField = identifierField ?? SAMPLE_ID_FIELD;
 
       // If updating existing metadata, should use existing state to return modified
       // for now just replace data
@@ -106,8 +119,13 @@ export const projectMetadataSlice = createSlice({
       const fieldNames = uploadedFields.map((field) => field.columnName);
 
       metadataState.csvFilename = filename;
-      metadataState.projectFields = uploadedFields.map(fieldToProjectField);
-      metadataState.fields = uploadedFields.map(fieldToProjectViewField);
+      metadataState.identifierField = resolvedIdentifierField;
+      metadataState.projectFields = uploadedFields.map((field, idx) =>
+        fieldToProjectField(field, idx, resolvedIdentifierField),
+      );
+      metadataState.fields = uploadedFields.map((field, idx) =>
+        fieldToProjectViewField(field, idx, resolvedIdentifierField),
+      );
       metadataState.view = {
         id: 1,
         fileName: 'dummy.csv',
@@ -227,3 +245,14 @@ export const selectMetadataFilename = (
   if (!projectAbbrev) return null;
   return state.projectMetadataState.data[projectAbbrev]?.csvFilename;
 };
+
+// Returns the field name used as the unique sample identifier for this project (Seq_ID by
+// default, but may differ for a locally-uploaded CSV where the user chose another column).
+export const selectIdentifierField = (
+  state: RootState,
+  projectAbbrev: string | undefined,
+): string => {
+  if (!projectAbbrev) return SAMPLE_ID_FIELD;
+  return state.projectMetadataState.data[projectAbbrev]?.identifierField ?? SAMPLE_ID_FIELD;
+};
+

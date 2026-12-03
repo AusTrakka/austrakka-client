@@ -3,22 +3,30 @@ import { typeCodes, UNIQUE_VALUE_THRESHOLD } from '../constants/standaloneClient
 import type { DeducedField } from '../types/dtos';
 import type { Sample } from '../types/sample.interface';
 
-// Special handling for Seq_ID
-const SAMPLE_ID_FIELD_OBJECT: DeducedField = {
-  columnName: SAMPLE_ID_FIELD,
-  primitiveType: 'string',
-  metaDataColumnTypeName: 'string',
-  metaDataColumnValidValues: null,
-  canVisualise: false,
-  columnOrder: 0,
-  displayedFieldType: 'Free text',
-  fieldTypeSource: 'Primary ID',
-  geoField: false,
-};
+// Special handling for the chosen identifier field (defaults to Seq_ID, but the user may
+// designate a different column from their CSV as the primary identifier)
+function makeIdentifierFieldObject(identifierFieldName: string): DeducedField {
+  return {
+    columnName: identifierFieldName,
+    primitiveType: 'string',
+    metaDataColumnTypeName: 'string',
+    metaDataColumnValidValues: null,
+    canVisualise: false,
+    columnOrder: 0,
+    displayedFieldType: 'Free text',
+    fieldTypeSource: 'Primary ID',
+    geoField: false,
+  };
+}
 
-function makeDeducedField(data: Sample[], fieldName: string, idx: number = 0): DeducedField {
-  if (fieldName === SAMPLE_ID_FIELD) {
-    return SAMPLE_ID_FIELD_OBJECT;
+function makeDeducedField(
+  data: Sample[],
+  fieldName: string,
+  idx: number = 0,
+  identifierFieldName: string = SAMPLE_ID_FIELD,
+): DeducedField {
+  if (fieldName === identifierFieldName) {
+    return makeIdentifierFieldObject(identifierFieldName);
   }
   const typeCode = deduceFieldType(data, fieldName);
   const [primitiveType, canVisualise, geoField, displayedType] = typeCodes[typeCode];
@@ -37,10 +45,16 @@ function makeDeducedField(data: Sample[], fieldName: string, idx: number = 0): D
   };
 }
 
-function makeField(data: Sample[], fieldName: string, idx: number, typeCode: string) {
-  if (fieldName === SAMPLE_ID_FIELD) {
-    // TODO if Seq_ID, warn if weird type code; we are ignoring it
-    return SAMPLE_ID_FIELD_OBJECT;
+function makeField(
+  data: Sample[],
+  fieldName: string,
+  idx: number,
+  typeCode: string,
+  identifierFieldName: string = SAMPLE_ID_FIELD,
+) {
+  if (fieldName === identifierFieldName) {
+    // TODO if identifier field, warn if weird type code; we are ignoring it
+    return makeIdentifierFieldObject(identifierFieldName);
   }
   if (typeCode in typeCodes) {
     const [primitiveType, canVisualise, geoField, displayedType] = typeCodes[typeCode];
@@ -64,7 +78,11 @@ function makeField(data: Sample[], fieldName: string, idx: number, typeCode: str
 }
 
 // Note this function is not pure; the original data is modified
-export function buildFieldListAndUpdateData(data: Sample[], fieldNames: string[]): DeducedField[] {
+export function buildFieldListAndUpdateData(
+  data: Sample[],
+  fieldNames: string[],
+  identifierFieldName: string = SAMPLE_ID_FIELD,
+): DeducedField[] {
   const fieldTypePattern = /^(\w+):(\w)$/;
   const fields: DeducedField[] = [];
   const renamedFields: [string, string][] = [];
@@ -72,15 +90,15 @@ export function buildFieldListAndUpdateData(data: Sample[], fieldNames: string[]
     const fieldTypeMatch = fieldName.match(fieldTypePattern);
     if (fieldTypeMatch) {
       const [_wholeName, newFieldName, typeCode] = fieldTypeMatch;
-      fields.push(makeField(data, newFieldName, idx, typeCode));
+      fields.push(makeField(data, newFieldName, idx, typeCode, identifierFieldName));
       renamedFields.push([fieldName, newFieldName]);
     } else {
       // No pattern match; no type code
-      if (fieldName === SAMPLE_ID_FIELD) {
-        fields.push(SAMPLE_ID_FIELD_OBJECT);
+      if (fieldName === identifierFieldName) {
+        fields.push(makeIdentifierFieldObject(identifierFieldName));
       } else {
         // For now defaulting to a visualisable string field if no type hint
-        fields.push(makeDeducedField(data, fieldName, idx));
+        fields.push(makeDeducedField(data, fieldName, idx, identifierFieldName));
       }
     }
   });

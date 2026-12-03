@@ -2,7 +2,6 @@ import { MenuItem, Paper, Select, Typography } from '@mui/material';
 import { Column } from 'primereact/column';
 import { DataTable } from 'primereact/datatable';
 import type React from 'react';
-import { SAMPLE_ID_FIELD } from '../../constants/metadataConsts';
 import { typesByName } from '../../constants/standaloneClientConstants';
 import type { DeducedField } from '../../types/dtos';
 import type { Sample } from '../../types/sample.interface';
@@ -19,10 +18,11 @@ interface FieldUploadCheckProps {
   setFields: React.Dispatch<React.SetStateAction<DeducedField[]>>;
   csvData: Sample[];
   setParseErrors: (errors: string[]) => void;
+  identifierField: string;
 }
 
 function FieldUploadCheck(props: FieldUploadCheckProps) {
-  const { fields, setFields, csvData, setParseErrors } = props;
+  const { fields, setFields, csvData, setParseErrors, identifierField } = props;
 
   const onTypeChange = (rowData: DeducedField, newType: string) => {
     // biome-ignore lint/nursery/useDestructuring: destructuring to the 3rd element is silly
@@ -65,7 +65,7 @@ function FieldUploadCheck(props: FieldUploadCheckProps) {
   };
 
   const typeBodyTemplate = (rowData: DeducedField) => {
-    if (rowData.columnName === SAMPLE_ID_FIELD) {
+    if (rowData.columnName === identifierField) {
       return <span>{rowData.displayedFieldType}</span>;
     }
     return (

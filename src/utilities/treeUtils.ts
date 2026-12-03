@@ -15,6 +15,7 @@ export default function mapMetadataToPhylocanvas(
   fieldInformation: Field[],
   fieldUniqueValues: Record<string, string[] | null>,
   colorSchemeSelected: FieldAndColourScheme,
+  identifierField: string = SAMPLE_ID_FIELD,
 ) {
   // Create categorical colour palettes based on unique values
   // Note that to create numeric schemes we would need to know the max and min values
@@ -32,7 +33,7 @@ export default function mapMetadataToPhylocanvas(
 
   const result: PhylocanvasMetadata = {};
   for (const sample of dataArray) {
-    const sampleName = sample[SAMPLE_ID_FIELD];
+    const sampleName = sample[identifierField];
     result[sampleName] = {};
     fieldInformation.forEach((fi) => {
       const value = sample[fi.columnName] ?? 'null';

@@ -26,9 +26,11 @@ function SampleDetail() {
   const projectMetadata: ProjectMetadataState | null = useAppSelector((state) =>
     selectProjectMetadata(state, projectAbbrev),
   );
-  // If not awaiting metadata, at least one view and therefore Seq_ID should be loaded
+  // TODO does this view work if there's no identifier field?
+  // If we have metadata, the identifier field should be loaded
+  const identifierField = projectMetadata?.identifierField ?? SAMPLE_ID_FIELD;
   const sample = hasCompleteData(projectMetadata?.loadingState)
-    ? projectMetadata?.metadata?.find((s: Sample) => s[SAMPLE_ID_FIELD] === seqId)
+    ? projectMetadata?.metadata?.find((s: Sample) => s[identifierField] === seqId)
     : null;
 
   useEffect(() => {

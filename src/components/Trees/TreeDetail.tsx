@@ -17,7 +17,14 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import React, { createRef, type SyntheticEvent, useEffect, useRef, useState } from 'react';
+import React, {
+  createRef,
+  type SyntheticEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useParams } from 'react-router-dom';
 import { calculateUniqueValues } from '../../app/metadataSliceUtils';
 import { type ProjectMetadataState, selectProjectMetadata } from '../../app/projectMetadataSlice';
@@ -92,6 +99,11 @@ interface Style {
 //    if there are any
 const treenameRegex = /[(,]+([^;:[\s,()]+)/g;
 
+const createDefaultTreeState = (identifierField: string): TreeState => ({
+  ...defaultState,
+  labelBlocks: [identifierField],
+});
+
 function TreeDetail() {
   const { treeId } = useParams();
   const treeRef = createRef<TreeExportFunctions>();
@@ -103,12 +115,14 @@ function TreeDetail() {
   const [versions, setVersions] = useState<TreeVersion[]>([]);
   const [styles, setStyles] = useState<Record<string, Style>>({});
   const [colourSchemeMapping, setColourSchemeMapping] = useState<FieldAndColourScheme>({});
-  const [state, setState] = useStateFromSearchParamsForObject(defaultState);
-  const rootIdDefault: string = '0';
-  const [rootId, setRootId] = useStateFromSearchParamsForPrimitive('rootId', rootIdDefault);
   const projectMetadata: ProjectMetadataState | null = useAppSelector((st) =>
     selectProjectMetadata(st, LOCAL_PROJECT.abbreviation),
   );
+  const identifierField = projectMetadata?.identifierField ?? SAMPLE_ID_FIELD;
+  const defaultTreeState = useMemo(() => createDefaultTreeState(identifierField), [identifierField]);
+  const [state, setState] = useStateFromSearchParamsForObject(defaultTreeState);
+  const rootIdDefault: string = '0';
+  const [rootId, setRootId] = useStateFromSearchParamsForPrimitive('rootId', rootIdDefault);
   const [tree, errorMsg]: [TreeVersion | null, string] = useAppSelector((state) =>
     selectTreeById(state, Number(treeId)),
   );
@@ -142,11 +156,11 @@ function TreeDetail() {
     if (projectMetadata?.metadata && treeSampleNames.length > 0) {
       const treeSamplesSet = new Set(treeSampleNames);
       const filteredMetadata = projectMetadata.metadata.filter((row) =>
-        treeSamplesSet.has(row.Seq_ID),
+        treeSamplesSet.has(row[identifierField]),
       );
       setTableMetadata(filteredMetadata);
     }
-  }, [projectMetadata?.metadata, treeSampleNames]);
+  }, [projectMetadata?.metadata, treeSampleNames, identifierField]);
 
   // Map group tabular metadata to format for phylocanvas, including colour mappings
   useEffect(() => {
@@ -173,11 +187,12 @@ function TreeDetail() {
         projectMetadata.fields,
         tableUniqueValues,
         colourSchemeMapping,
+        identifierField,
       );
       setPhylocanvasMetadata(mappingData.result);
       setPhylocanvasLegends(mappingData.legends);
     }
-  }, [tree, projectMetadata?.fields, colourSchemeMapping, tableMetadata]);
+  }, [tree, projectMetadata?.fields, colourSchemeMapping, tableMetadata, identifierField]);
 
   // Get tree historical versions
   useEffect(() => {
