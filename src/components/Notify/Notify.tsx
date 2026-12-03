@@ -5,7 +5,6 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Divider,
   List,
   ListItem,
   ListItemText,
@@ -67,7 +66,7 @@ const toProjectRecipient = (project: Project): Recipient => ({
   displayName: project.name,
 });
 
-function Announcements() {
+function Notify() {
   const { token, tokenLoading } = useApi();
   const [isLoading, setIsLoading] = useState(false);
   const sendingRef = useRef(false);
@@ -317,26 +316,8 @@ function Announcements() {
     // helps prevent double send behaviour
     if (sendingRef.current) return;
 
-    if (!hasRecipients) {
-      enqueueSnackbar('No recipients declared', {
-        variant: 'error',
-        autoHideDuration: messageDuration,
-      });
-      return;
-    }
-    if (!subject.trim()) {
-      enqueueSnackbar('Subject is required', {
-        variant: 'error',
-        autoHideDuration: messageDuration,
-      });
-      return;
-    }
-    if (!body.trim()) {
-      enqueueSnackbar('Body is required', { variant: 'error', autoHideDuration: messageDuration });
-      return;
-    }
-
     sendingRef.current = true;
+
     try {
       setIsLoading(true);
       let finalisedRecipients: string[] = [];
@@ -391,6 +372,13 @@ function Announcements() {
       });
     } finally {
       sendingRef.current = false;
+
+      // Clear to avoid confusion after successful send
+      setRecipientMode(RecipientTypes.User);
+      setRecipients([]);
+      setSubject('');
+      setBody('');
+
       setIsLoading(false);
     }
   };
@@ -411,7 +399,7 @@ function Announcements() {
   const renderRecipientList = () => {
     if (recipients.length === 0) {
       return (
-        <Typography variant="body2" color="text.secondary" sx={{ padding: 1 }}>
+        <Typography variant="body2" color="text.secondary">
           No recipients selected.
         </Typography>
       );
@@ -459,14 +447,20 @@ function Announcements() {
       <Typography variant="h4" color="primary" gutterBottom>
         Create Announcement
       </Typography>
-      <Typography variant="subtitle2" color="text.secondary" />
-      <Paper variant="outlined" sx={{ padding: 3, marginTop: 2 }}>
+      <Paper sx={{ padding: 3, marginTop: 2 }}>
         <Stack spacing={3}>
           <Box>
             <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
               Add recipients
             </Typography>
-            <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+            <Stack
+              direction="row"
+              spacing={2}
+              alignItems="center"
+              flexWrap="wrap"
+              marginTop={2}
+              useFlexGap
+            >
               <TextField
                 select
                 size="small"
@@ -490,7 +484,16 @@ function Announcements() {
                   display: recipientMode !== RecipientTypes.User ? 'none' : undefined,
                 }}
                 options={filteredUsers}
-                getOptionLabel={(option) => `${option.username} - ${option.contactEmail}`}
+                getOptionLabel={(option) => option.username}
+                renderOption={(props, option) => {
+                  const { key, ...optionProps } = props;
+                  return (
+                    <Box component="li" key={option.username} {...optionProps}>
+                      <Typography sx={{ mr: 1 }}>{option.username}</Typography>
+                      <Typography color="text.secondary">— {option.contactEmail}</Typography>
+                    </Box>
+                  );
+                }}
                 value={pendingUser}
                 onChange={(_, value) => setPendingUser(value)}
                 renderInput={(params) => (
@@ -509,7 +512,16 @@ function Announcements() {
                   display: recipientMode !== RecipientTypes.Project ? 'none' : undefined,
                 }}
                 options={filteredProjects}
-                getOptionLabel={(option) => option.name}
+                getOptionLabel={(option) => option.abbreviation}
+                renderOption={(props, option) => {
+                  const { key, ...optionProps } = props;
+                  return (
+                    <Box component="li" key={option.abbreviation} {...optionProps}>
+                      <Typography sx={{ mr: 1 }}>{option.abbreviation}</Typography>
+                      <Typography color="text.secondary">— {option.name}</Typography>
+                    </Box>
+                  );
+                }}
                 value={pendingProject}
                 onChange={(_, value) => setPendingProject(value)}
                 renderInput={(params) => (
@@ -529,6 +541,15 @@ function Announcements() {
                 }}
                 options={filteredOrganisations}
                 getOptionLabel={(option) => option.name}
+                renderOption={(props, option) => {
+                  const { key, ...optionProps } = props;
+                  return (
+                    <Box component="li" key={option.abbreviation} {...optionProps}>
+                      <Typography sx={{ mr: 1 }}>{option.abbreviation}</Typography>
+                      <Typography color="text.secondary">— {option.name}</Typography>
+                    </Box>
+                  );
+                }}
                 value={pendingOrg}
                 onChange={(_, value) => setPendingOrg(value)}
                 renderInput={(params) => (
@@ -563,23 +584,18 @@ function Announcements() {
           {!isSystemMode ? (
             <Box>
               <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                To
+                To ({recipients.length})
               </Typography>
               <Box
                 sx={{
-                  minHeight: 56,
+                  minHeight: 5,
                   padding: 1,
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  borderRadius: 1,
-                  backgroundColor: 'background.paper',
                 }}
               >
                 {renderRecipientList()}
               </Box>
             </Box>
           ) : null}
-          <Divider />
           <TextField
             label="Subject"
             value={subject}
@@ -611,21 +627,21 @@ function Announcements() {
             placeholder="Write your body here"
           />
         </Stack>
+        <Stack direction="row" justifyContent="flex-end" spacing={2} sx={{ marginTop: 2 }}>
+          <Button
+            startIcon={isLoading ? <CircularProgress size={16} color="inherit" /> : <Send />}
+            sx={{
+              color: 'white',
+              backgroundColor: Theme.SecondaryLightGreen,
+            }}
+            disabled={!enableSendButton || isLoading}
+            variant="contained"
+            onClick={onAnnouncementSend}
+          >
+            Send announcement
+          </Button>
+        </Stack>
       </Paper>
-      <Stack direction="row" justifyContent="flex-end" spacing={2} sx={{ marginTop: 2 }}>
-        <Button
-          startIcon={isLoading ? <CircularProgress size={16} color="inherit" /> : <Send />}
-          sx={{
-            color: 'white',
-            backgroundColor: Theme.SecondaryLightGreen,
-          }}
-          disabled={!enableSendButton || isLoading}
-          variant="contained"
-          onClick={onAnnouncementSend}
-        >
-          Send announcement
-        </Button>
-      </Stack>
       <CustomDrawer
         drawerOpen={examinedRecipient !== null}
         setDrawerOpen={(open) => {
@@ -721,4 +737,4 @@ function Announcements() {
   );
 }
 
-export default Announcements;
+export default Notify;

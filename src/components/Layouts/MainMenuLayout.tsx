@@ -1,7 +1,6 @@
 import {
   AccountCircle,
   AccountTree,
-  Announcement,
   Dashboard,
   DensityMedium,
   DensitySmall,
@@ -13,6 +12,7 @@ import {
   KeyboardDoubleArrowLeft,
   KeyboardDoubleArrowRight,
   People,
+  RateReview,
   Terminal,
   Upload,
   ViewColumn,
@@ -103,7 +103,7 @@ function MainMenuLayout() {
     members: 'Members',
     users: 'Users',
     platform: 'Platform',
-    announcements: 'Announcements',
+    notify: 'Notify',
     fields: 'Fields',
     datasets: 'Datasets',
     share: 'Share',
@@ -192,9 +192,9 @@ function MainMenuLayout() {
       permissionDomain: 'tenantPlatform',
     },
     {
-      title: 'Announcements',
-      link: '/Announcements',
-      icon: <Announcement />,
+      title: 'Notify',
+      link: '/Notify',
+      icon: <RateReview />,
       permissionDomain: 'tenantPlatform',
     },
     {
