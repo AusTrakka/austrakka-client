@@ -19,6 +19,7 @@ import Fields from './components/Fields/Fields';
 import MainMenuLayout from './components/Layouts/MainMenuLayout';
 import Login from './components/Login/Login';
 import MapPage from './components/Maps/MapPage';
+import Notify from './components/Notify/Notify';
 import OrganisationOverviewWrapper from './components/OrganisationOverview/OrganisationOverview';
 import OrganisationsList from './components/OrganisationsList/OrganisationsList';
 import Platform from './components/Platform/Platform';
@@ -92,6 +93,7 @@ function App() {
                       <Route path="records/:seqId" element={<OrgSampleDetail />} />
                       <Route path="proformas/:proformaAbbrev" element={<ProFormaDetail />} />
                       <Route path="fields" element={<Fields />} />
+                      <Route path="notify" element={<Notify />} />
                       <Route path="users/:username" element={<UserDetailOverview />} />
                     </Route>
                     <Route path="*" element={<Navigate to="/" />} />
