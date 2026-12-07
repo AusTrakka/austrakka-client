@@ -261,14 +261,14 @@ function UploadMetadata() {
           formData,
           optionString,
           token,
-          selectedDataOwner!,
+          options.append ? '' : selectedDataOwner!,
           selectedProjectShare,
         )
       : await uploadSubmissions(
           formData,
           optionString,
           token,
-          selectedDataOwner!,
+          options.append ? '' : selectedDataOwner!,
           selectedProjectShare,
         );
 
