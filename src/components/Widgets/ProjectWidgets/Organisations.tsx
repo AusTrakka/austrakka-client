@@ -90,23 +90,31 @@ export default function Organisations(props: OrganisationWidgetProps) {
   };
 
   return (
-    <Box>
+    <Box
+      sx={
+        resolvedClamped
+          ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }
+          : undefined
+      }
+    >
       <Typography variant="h5" paddingBottom={3} color="primary">
         Owner organisations
       </Typography>
       {hasCompleteData(data?.loadingState) && (
-        <DataTable
-          value={aggregatedCounts}
-          size="small"
-          scrollable={resolvedClamped}
-          scrollHeight={resolvedClamped ? '250px' : undefined}
-          onRowClick={rowClickHandler}
-          selectionMode="single"
-        >
-          {columns.map((col: any) => (
-            <Column key={col.field} field={col.field} header={col.header} body={col.body} />
-          ))}
-        </DataTable>
+        <Box sx={resolvedClamped ? { flex: 1, minHeight: 0 } : undefined}>
+          <DataTable
+            value={aggregatedCounts}
+            size="small"
+            scrollable={resolvedClamped}
+            scrollHeight={resolvedClamped ? 'flex' : undefined}
+            onRowClick={rowClickHandler}
+            selectionMode="single"
+          >
+            {columns.map((col: any) => (
+              <Column key={col.field} field={col.field} header={col.header} body={col.body} />
+            ))}
+          </DataTable>
+        </Box>
       )}
       {errorMessage && (
         <Alert severity="error">

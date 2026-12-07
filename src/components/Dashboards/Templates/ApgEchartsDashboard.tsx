@@ -30,7 +30,7 @@ function ApgDashboard(props: ProjectDashboardTemplateProps) {
         </Grid>
 
         {/* Second Row: Two Grids sharing 70% and 25% */}
-        <Grid size={{ xs: 12, md: 12, lg: 9 }}>
+        <Grid size={{ xs: 12, md: 12, lg: 8, xl: 9 }}>
           <Card sx={tallCardStyle}>
             <CardContent>
               <EpiCurveEchart
@@ -43,13 +43,26 @@ function ApgDashboard(props: ProjectDashboardTemplateProps) {
             </CardContent>
           </Card>
         </Grid>
-        <Grid size={{ xs: 12, md: 12, lg: 3 }}>
-          <Card sx={{ ...tallCardStyle, height: '100%' }}>
-            <CardContent>
+        <Grid
+          size={{ xs: 12, md: 12, lg: 4, xl: 3 }}
+          sx={{ display: 'flex', flexDirection: 'column' }}
+        >
+          <Card
+            sx={{
+              ...tallCardStyle,
+              display: 'flex',
+              flexDirection: 'column',
+              flexGrow: 1,
+              height: { xs: 'auto', lg: 0 },
+              minHeight: { xs: 350, lg: 0 },
+            }}
+          >
+            <CardContent sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
               <Organisations
                 projectAbbrev={projectAbbrev}
                 filteredData={filteredData}
                 timeFilterObject={timeFilterObject}
+                clamped={true}
               />
             </CardContent>
           </Card>
