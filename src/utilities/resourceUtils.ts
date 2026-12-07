@@ -11,6 +11,9 @@ import type {
   Project,
   ProjectDashboardDetails,
   ProjectDocument,
+  ProjectField,
+  ProjectFieldPatch,
+  ProjectFieldPost,
   ProjectOrganisationsPatch,
   ProjectPut,
   ProjectSummary,
@@ -29,8 +32,8 @@ import {
   callDELETE,
   callGET,
   callPATCH,
+  callPOST,
   callPOSTForm,
-  callPost,
   callPostMultipart,
   callPUT,
   downloadFile,
@@ -127,8 +130,32 @@ export const getProformaProjects = (
   callGET(`/api/ProFormas/${proFormaAbbrev}/projects`, token);
 
 // Project metadata
-export const getProjectFields = (projectAbbrev: string, token: string) =>
+export const getProjectFields = (
+  projectAbbrev: string,
+  token: string,
+): Promise<ResponseObject<ProjectField[]>> =>
   callGET(`/api/Projects/${projectAbbrev}/project-field-list`, token);
+
+export const addProjectFields = (
+  projectIdentifier: string,
+  privilegeBody: ProjectFieldPost,
+  token: string,
+): Promise<ResponseObject> =>
+  callPOST(`/api/Projects/add-project-field/${projectIdentifier}`, token, privilegeBody);
+
+export const deleteProjectFields = (
+  projectIdentifier: string,
+  fieldNames: string[],
+  token: string,
+): Promise<ResponseObject> =>
+  callDELETE(`/api/Projects/remove-project-field/${projectIdentifier}`, token, fieldNames);
+
+export const updateProjectFields = (
+  projectIdentifier: string,
+  patch: ProjectFieldPatch[],
+  token: string,
+): Promise<ResponseObject> =>
+  callPATCH(`/api/Projects/update-project-field/${projectIdentifier}`, token, patch);
 
 export const getProjectViewData = (
   projectAbbrev: string,
@@ -195,7 +222,7 @@ export const createSample = (
   owner: string,
   sharedProjects: string[] = [],
   clientSessionId?: string,
-) => callPost('/api/Sample', token, { name, owner, sharedProjects }, clientSessionId);
+) => callPOST('/api/Sample', token, { name, owner, sharedProjects }, clientSessionId);
 
 // Sequence endpoints
 // TODO: this should parse the response
@@ -327,7 +354,7 @@ export const postFeedback = (
   feedbackPostDto: FeedbackPost,
   token: string,
 ): Promise<ResponseObject<CreateMsg>> =>
-  callPost<CreateMsg>('/api/Message/Feedback', token, feedbackPostDto);
+  callPOST<CreateMsg>('/api/Message/Feedback', token, feedbackPostDto);
 
 // PermissionV2 endpoints
 export const postProjectPrivilege = (
@@ -335,7 +362,7 @@ export const postProjectPrivilege = (
   privilegeBody: UserRoleRecordPrivilegePost,
   token: string,
   clientSessionId?: string,
-) => callPost(`/api/Projects/${recordGlobalId}/Privilege`, token, privilegeBody, clientSessionId);
+) => callPOST(`/api/Projects/${recordGlobalId}/Privilege`, token, privilegeBody, clientSessionId);
 
 export const deleteProjectPrivilege = (
   recordGlobalId: string,
@@ -355,7 +382,7 @@ export const postProformaPrivilege = (
   privilegeBody: UserRoleRecordPrivilegePost,
   token: string,
   clientSessionId?: string,
-) => callPost(`/api/ProForma/${recordGlobalId}/Privilege`, token, privilegeBody, clientSessionId);
+) => callPOST(`/api/ProForma/${recordGlobalId}/Privilege`, token, privilegeBody, clientSessionId);
 
 export const deleteProformaPrivilege = (
   recordGlobalId: string,
@@ -375,7 +402,7 @@ export const postTenantPrivilege = (
   privilegeBody: UserRoleRecordPrivilegePost,
   token: string,
   clientSessionId?: string,
-) => callPost('/api/Tenant/Privilege', token, privilegeBody, clientSessionId);
+) => callPOST('/api/Tenant/Privilege', token, privilegeBody, clientSessionId);
 
 export const deleteTenantPrivilege = (
   _: string,
@@ -423,7 +450,7 @@ export const postOrgPrivilege = (
   token: string,
   clientSessionId?: string,
 ) =>
-  callPost(`/api/Organisations/${recordGlobalId}/Privilege`, token, privilegeBody, clientSessionId);
+  callPOST(`/api/Organisations/${recordGlobalId}/Privilege`, token, privilegeBody, clientSessionId);
 
 export const deleteOrgPrivilege = (
   recordGlobalId: string,
