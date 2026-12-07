@@ -44,11 +44,11 @@ export function TwoOptionToggle<T extends string | number>({
               bgcolor: Theme.PrimaryGrey,
             },
             '&.Mui-selected, &.Mui-selected:hover': {
-              bgcolor: Theme.SecondaryMain,
-              color: 'common.white',
+              bgcolor: Theme.SecondaryDarkGreen,
+              color: Theme.PrimaryGrey,
             },
             '&.Mui-selected:hover': {
-              bgcolor: Theme.SecondaryMain500,
+              bgcolor: Theme.SecondaryLightGreen,
             },
           }}
         >
