@@ -193,7 +193,7 @@ function MainMenuLayout() {
     },
     {
       title: 'Notify',
-      link: '/Notify',
+      link: '/notify',
       icon: <RateReview />,
       permissionDomain: 'tenantPlatform',
     },
