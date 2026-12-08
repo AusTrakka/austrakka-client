@@ -96,30 +96,27 @@ export const readableNames: Record<string, string> = {
 };
 
 export interface FieldHelperContent {
-  title: string;
   summary: string;
   items?: Array<{ label: string; detail: string }>;
 }
 
 export const fieldHelpers: Record<string, FieldHelperContent> = {
   source: {
-    title: readableNames.fieldSource,
     summary: "Where this field's data comes from for the samples in this project.",
     items: [
-      { label: 'Project', detail: "The data comes from the project's dataset." },
+      { label: sourceLabels.dataset, detail: "The data comes from the project's dataset." },
       {
-        label: 'Sample',
+        label: sourceLabels.sampleflat,
         detail: "The data comes from the sample's organisation, or the system via analysis.",
       },
       {
-        label: 'Both',
+        label: sourceLabels.both,
         detail:
           "Only Seq_ID uses this because it is the merge index, so its source can't be changed.",
       },
     ],
   },
   selected: {
-    title: readableNames.fieldSelected,
     summary:
       "Controls whether this field is shown when the project's sample table first loads. Fields that are not selected start out hidden.",
   },

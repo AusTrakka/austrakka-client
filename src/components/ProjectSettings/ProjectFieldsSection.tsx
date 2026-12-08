@@ -1,24 +1,17 @@
-import {
-  Add,
-  DeleteOutline,
-  InfoOutlined,
-  VisibilityOffOutlined,
-  VisibilityOutlined,
-} from '@mui/icons-material';
+import { Add, DeleteOutline, VisibilityOffOutlined, VisibilityOutlined } from '@mui/icons-material';
 import {
   type AlertColor,
   Box,
   Button,
   IconButton,
   Paper,
-  Popover,
   Stack,
   Tooltip,
   Typography,
 } from '@mui/material';
 import { Column } from 'primereact/column';
 import { DataTable } from 'primereact/datatable';
-import { type MouseEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApi } from '../../app/ApiContext';
 import { Theme } from '../../assets/themes/theme';
 import LoadingState from '../../constants/loadingState';
@@ -34,9 +27,9 @@ import {
 import sortIcon from '../TableComponents/SortIcon';
 import EditButtons from '../Users/EditButtons';
 import AddFieldsDialog from './AddFieldsSection';
+import ColumnHeaderInfo from './ColumnaHeaderInfo';
 import {
   type ConfiguredField,
-  type FieldHelperContent,
   type FieldSourceType,
   fieldHelpers,
   readableNames,
@@ -83,10 +76,6 @@ export default function ProjectFieldSection(props: ProjectFieldSectionProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  const [infoPopover, setInfoPopover] = useState<{
-    anchorEl: HTMLElement;
-    helper: FieldHelperContent;
-  } | null>(null);
 
   const hasPendingChanges = JSON.stringify(canonicalFields) !== JSON.stringify(draftFields);
 
@@ -132,15 +121,6 @@ export default function ProjectFieldSection(props: ProjectFieldSectionProps) {
 
   const handleRemoveRow = (id: string) => {
     setDraftFields((prev) => prev.filter((row) => row.id !== id));
-  };
-
-  const handleOpenHelper = (event: MouseEvent<HTMLElement>, helper: FieldHelperContent) => {
-    event.stopPropagation();
-    setInfoPopover({ anchorEl: event.currentTarget, helper });
-  };
-
-  const handleCloseHelper = () => {
-    setInfoPopover(null);
   };
 
   const handleAddFields = async (
@@ -221,33 +201,6 @@ export default function ProjectFieldSection(props: ProjectFieldSectionProps) {
   const handleCancel = () => {
     setDraftFields(canonicalFields);
     setIsEditing(false);
-  };
-
-  const renderColumnHeader = (key: string, centered = false) => {
-    const helper = fieldHelpers[key];
-
-    return (
-      <Box
-        component="span"
-        sx={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: centered ? 'center' : 'flex-start',
-          gap: 0.5,
-          width: centered ? '100%' : 'auto',
-        }}
-      >
-        <span>{readableNames[key]}</span>
-        <IconButton
-          size="small"
-          onClick={(e) => handleOpenHelper(e, helper)}
-          aria-label={`More info about ${helper.title}`}
-          sx={{ p: 0.25 }}
-        >
-          <InfoOutlined color="secondary" sx={{ fontSize: '1rem' }} />
-        </IconButton>
-      </Box>
-    );
   };
 
   const sourceBody = (row: ConfiguredField) =>
@@ -369,18 +322,22 @@ export default function ProjectFieldSection(props: ProjectFieldSectionProps) {
                 />
                 <Column
                   field="source"
-                  header={renderColumnHeader('source')}
+                  header={
+                    <ColumnHeaderInfo label={readableNames.source} helper={fieldHelpers.source} />
+                  }
                   body={sourceBody}
                   headerClassName="custom-title"
                   className="flexible-column"
-                  style={{
-                    flex: '1 1 14rem',
-                    minWidth: '13rem',
-                    maxWidth: '22rem',
-                  }}
+                  style={{ flex: '1 1 14rem', minWidth: '13rem', maxWidth: '22rem' }}
                 />
                 <Column
-                  header={renderColumnHeader('selected', true)}
+                  header={
+                    <ColumnHeaderInfo
+                      label={readableNames.selected}
+                      helper={fieldHelpers.selected}
+                      centered
+                    />
+                  }
                   body={showBody}
                   align="center"
                   alignHeader="center"
@@ -405,39 +362,6 @@ export default function ProjectFieldSection(props: ProjectFieldSectionProps) {
           )}
         </Box>
       )}
-
-      <Popover
-        open={Boolean(infoPopover)}
-        anchorEl={infoPopover?.anchorEl}
-        onClose={handleCloseHelper}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-        slotProps={{
-          paper: {
-            sx: {
-              p: 2,
-              maxWidth: 320,
-              boxShadow: 3,
-              borderRadius: 2,
-              bgcolor: 'background.paper',
-            },
-          },
-        }}
-      >
-        {infoPopover && (
-          <Stack spacing={1}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
-              {infoPopover.helper.title}
-            </Typography>
-            <Typography variant="body2">{infoPopover.helper.summary}</Typography>
-            {infoPopover.helper.items?.map((item) => (
-              <Typography key={item.label} variant="body2">
-                <strong>• {item.label}:</strong> {item.detail}
-              </Typography>
-            ))}
-          </Stack>
-        )}
-      </Popover>
 
       <AddFieldsDialog
         open={addDialogOpen}
