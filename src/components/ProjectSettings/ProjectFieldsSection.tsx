@@ -333,8 +333,8 @@ export default function ProjectFieldSection(props: ProjectFieldSectionProps) {
                 <Column
                   header={
                     <ColumnHeaderInfo
-                      label={readableNames.selected}
-                      helper={fieldHelpers.selected}
+                      label={readableNames.visibility}
+                      helper={fieldHelpers.visibility}
                       centered
                     />
                   }

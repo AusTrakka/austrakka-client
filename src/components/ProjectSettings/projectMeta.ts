@@ -38,7 +38,7 @@ export const SEQ_ID_FIELD = 'Seq_ID';
 
 export const sourceLabels: Record<RowSource, string> = {
   dataset: 'Project',
-  sampleflat: 'Sample',
+  sampleflat: 'Organisation',
   both: 'Both',
 };
 
@@ -92,7 +92,7 @@ export const readableNames: Record<string, string> = {
   watermarkTrees: 'Watermark Trees',
   fieldName: 'Field Name',
   source: 'Source',
-  selected: 'Selected',
+  visibility: 'Default Visibility',
 };
 
 export interface FieldHelperContent {
@@ -116,8 +116,8 @@ export const fieldHelpers: Record<string, FieldHelperContent> = {
       },
     ],
   },
-  selected: {
+  visibility: {
     summary:
-      "Controls whether this field is shown when the project's sample table first loads. Fields that are not selected start out hidden.",
+      "Controls whether this field is shown when the project's sample table first loads. Fields that are selected start out hidden.",
   },
 };
