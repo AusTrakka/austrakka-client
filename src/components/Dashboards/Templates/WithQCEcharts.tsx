@@ -16,7 +16,7 @@ function WithQC(props: ProjectDashboardTemplateProps) {
 
   return (
     <Box sx={{ flexGrow: 1 }}>
-      <Grid container sx={{ alignItems: 'flex-start' }} spacing={2}>
+      <Grid container spacing={2}>
         <Grid container sx={{ alignItems: 'flex-start' }} size={{ lg: 8, md: 12 }}>
           <Grid size={12}>
             <Card sx={cardStyle}>
@@ -44,38 +44,43 @@ function WithQC(props: ProjectDashboardTemplateProps) {
             </Card>
           </Grid>
         </Grid>
-        <Grid container sx={{ alignItems: 'flex-start' }} size={{ lg: 4, md: 12 }}>
-          <Grid size={{ lg: 12, md: 6, sm: 12 }}>
-            <Card sx={cardStyle}>
-              <CardContent>
-                <MetadataValuePieEchart
-                  field="QC"
-                  colorMapping={{
-                    FAIL: Theme.SecondaryRed,
-                    FLAG: Theme.SecondaryOrange,
-                    PASS: Theme.SecondaryMain,
-                    NA: Theme.SecondaryYellow,
-                  }}
-                  widgetType={WidgetType.Project}
-                  identifier={projectAbbrev}
-                  filteredData={filteredData}
-                  timeFilterObject={timeFilterObject}
-                />
-              </CardContent>
-            </Card>
-          </Grid>
-          <Grid size={{ lg: 12, md: 6, sm: 12 }}>
-            <Card sx={{ ...tallCardStyle, maxHeight: 350 }}>
-              <CardContent>
-                <Organisations
-                  projectAbbrev={projectAbbrev}
-                  filteredData={filteredData}
-                  timeFilterObject={timeFilterObject}
-                  clamped={true}
-                />
-              </CardContent>
-            </Card>
-          </Grid>
+        <Grid size={{ xs: 12, lg: 4 }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Card sx={cardStyle}>
+            <CardContent>
+              <MetadataValuePieEchart
+                field="QC"
+                colorMapping={{
+                  FAIL: Theme.SecondaryRed,
+                  FLAG: Theme.SecondaryOrange,
+                  PASS: Theme.SecondaryMain,
+                  NA: Theme.SecondaryYellow,
+                }}
+                widgetType={WidgetType.Project}
+                identifier={projectAbbrev}
+                filteredData={filteredData}
+                timeFilterObject={timeFilterObject}
+              />
+            </CardContent>
+          </Card>
+          <Card
+            sx={{
+              ...tallCardStyle,
+              display: 'flex',
+              flexDirection: 'column',
+              flexGrow: 1,
+              height: { xs: 'auto', lg: 0 },
+              minHeight: { xs: 350, lg: 0 },
+            }}
+          >
+            <CardContent sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+              <Organisations
+                projectAbbrev={projectAbbrev}
+                filteredData={filteredData}
+                timeFilterObject={timeFilterObject}
+                clamped={true}
+              />
+            </CardContent>
+          </Card>
         </Grid>
         {/* Third Row: Two cells sharing 50/50 */}
         <Grid size={{ xs: 12, md: 12, lg: 6 }}>
