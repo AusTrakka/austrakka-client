@@ -73,11 +73,7 @@ interface AddMetadataParams {
   identifierField?: string;
 }
 
-const fieldToProjectField = (
-  field: Field,
-  idx: number,
-  identifierField: string,
-): ProjectField => ({
+const fieldToProjectField = (field: Field, idx: number, identifierField: string): ProjectField => ({
   ...field,
   projectFieldId: idx,
   fieldName: field.columnName,
@@ -255,4 +251,3 @@ export const selectIdentifierField = (
   if (!projectAbbrev) return SAMPLE_ID_FIELD;
   return state.projectMetadataState.data[projectAbbrev]?.identifierField ?? SAMPLE_ID_FIELD;
 };
-

@@ -31,7 +31,7 @@ import FileDragDrop from './FileDragDrop';
 
 // NB could get weird behaviour if the user's CSV actually has a column labelled "__none__", not guarded against.
 // Not severe - React console errors due to dropdown dupes, and tree nodes may match the column
-const NONE_VALUE = "__none__";
+const NONE_VALUE = '__none__';
 
 const getSuffix = (file: DropFileUpload) => `.${file.file.name.split('.').pop() ?? ''}`;
 
@@ -325,9 +325,9 @@ function LocalUpload() {
           <Typography variant="subtitle2" paddingBottom={1}>
             Drag-and-drop a sample metadata file or tree file to add it.
             <br />
-            Metadata can be added in tabular (CSV) format. By default the Seq_ID column (if
-            present) will be used as the unique identifier to match to tree nodes, but you may
-            choose a different column below.
+            Metadata can be added in tabular (CSV) format. By default the Seq_ID column (if present)
+            will be used as the unique identifier to match to tree nodes, but you may choose a
+            different column below.
             <br />
             Trees can be added in newick format. Multiple newick trees can be added in succession.
           </Typography>
@@ -362,11 +362,13 @@ function LocalUpload() {
               </Alert>
             </Grid>
           )}
-          { // only one warning case currently; will want to add a variable if there are more
-            identifierField == NONE_VALUE && (
+          {
+            // only one warning case currently; will want to add a variable if there are more
+            identifierField === NONE_VALUE && (
               <Grid size={12}>
                 <Alert severity="warning">
-                  No unique identifier field selected; will not be able to match metadata to tree nodes
+                  No unique identifier field selected; will not be able to match metadata to tree
+                  nodes
                 </Alert>
               </Grid>
             )

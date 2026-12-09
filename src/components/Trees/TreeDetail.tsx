@@ -17,14 +17,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import React, {
-  createRef,
-  type SyntheticEvent,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { createRef, type SyntheticEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { calculateUniqueValues } from '../../app/metadataSliceUtils';
 import { type ProjectMetadataState, selectProjectMetadata } from '../../app/projectMetadataSlice';
@@ -119,7 +112,10 @@ function TreeDetail() {
     selectProjectMetadata(st, LOCAL_PROJECT.abbreviation),
   );
   const identifierField = projectMetadata?.identifierField ?? SAMPLE_ID_FIELD;
-  const defaultTreeState = useMemo(() => createDefaultTreeState(identifierField), [identifierField]);
+  const defaultTreeState = useMemo(
+    () => createDefaultTreeState(identifierField),
+    [identifierField],
+  );
   const [state, setState] = useStateFromSearchParamsForObject(defaultTreeState);
   const rootIdDefault: string = '0';
   const [rootId, setRootId] = useStateFromSearchParamsForPrimitive('rootId', rootIdDefault);
