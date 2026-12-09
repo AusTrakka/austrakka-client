@@ -26,7 +26,7 @@ function SampleDetail() {
   const projectMetadata: ProjectMetadataState | null = useAppSelector((state) =>
     selectProjectMetadata(state, projectAbbrev),
   );
-  // TODO does this view work if there's no identifier field?
+  // TODO this view appears to be currently inaccessible. Also would need to handle no identifier field
   // If we have metadata, the identifier field should be loaded
   const identifierField = projectMetadata?.identifierField ?? SAMPLE_ID_FIELD;
   const sample = hasCompleteData(projectMetadata?.loadingState)
