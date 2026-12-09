@@ -12,6 +12,7 @@ import {
   KeyboardDoubleArrowLeft,
   KeyboardDoubleArrowRight,
   People,
+  RateReview,
   Terminal,
   Upload,
   ViewColumn,
@@ -102,6 +103,7 @@ function MainMenuLayout() {
     members: 'Members',
     users: 'Users',
     platform: 'Platform',
+    notify: 'Notify',
     fields: 'Fields',
     datasets: 'Datasets',
     share: 'Share',
@@ -187,6 +189,12 @@ function MainMenuLayout() {
       title: 'Platform',
       link: '/platform',
       icon: <Domain />,
+      permissionDomain: 'tenantPlatform',
+    },
+    {
+      title: 'Notify',
+      link: '/notify',
+      icon: <RateReview />,
       permissionDomain: 'tenantPlatform',
     },
     {
