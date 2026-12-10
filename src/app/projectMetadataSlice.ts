@@ -45,7 +45,7 @@ export interface ProjectMetadataState {
   // columnName is likely always identical to fieldName. Might need to collapse.
   fields: ProjectViewField[] | null;
   fieldUniqueValues: Record<string, string[] | null> | null;
-  view: DataSetEntry | null;
+  view: ProjectView | null;
   metadata: Sample[] | null;
   emptyColumns: string[];
   errorMessage: string | null;
@@ -74,6 +74,11 @@ const projectMetadataInitialStateCreator = (projectAbbrev: string): ProjectMetad
   colourScheme: null,
 });
 
+interface ProjectView {
+  fields: string[];
+  viewFields: string[];
+}
+
 interface ProjectMetadataSliceState {
   data: { [projectAbbrev: string]: ProjectMetadataState };
   token: string | null; // must be provided by calling component along with each fetch request
@@ -97,7 +102,7 @@ interface FetchProjectInfoParams {
 interface FetchProjectInfoResponse {
   mergeAlgorithm: string;
   fields: ProjectField[];
-  view: DataSetEntry;
+  view: ProjectView;
   watermarkTrees: boolean;
   useCustomColourScheme: boolean;
 }
@@ -141,7 +146,7 @@ const getProjectLatestActivityTime = createAsyncThunk(
   },
 );
 
-// Fetch project fields and views
+// Fetch project fields and datasets, and calculate the project view
 const fetchProjectInfo = createAsyncThunk(
   'projectMetadata/fetchProjectInfo',
   async (
@@ -156,11 +161,11 @@ const fetchProjectInfo = createAsyncThunk(
       return rejectWithValue(fieldsResponse.error);
     }
 
-    const viewsResponse = (await getDatasets(projectAbbrev, token!)) as ResponseObject<
+    const datasetResponse = (await getDatasets(projectAbbrev, token!)) as ResponseObject<
       DataSetEntry[]
     >;
-    if (viewsResponse.status !== 'Success') {
-      return rejectWithValue(viewsResponse.error);
+    if (datasetResponse.status !== 'Success') {
+      return rejectWithValue(datasetResponse.error);
     }
 
     const projectSettingsResponse = await getProjectDetails(projectAbbrev, token!);
@@ -169,13 +174,8 @@ const fetchProjectInfo = createAsyncThunk(
     }
 
     const projectFields = fieldsResponse.data as ProjectField[];
-    const view =
-      viewsResponse.data !== undefined && viewsResponse.data.length > 0
-        ? viewsResponse.data[0]
-        : ({
-            viewFields: projectFields.map((x) => x.fieldName),
-            fields: projectFields.map((x) => x.fieldName),
-          } as DataSetEntry);
+    const view: ProjectView = { fields: projectFields.map((x) => x.fieldName), viewFields: [] };
+
     return fulfillWithValue<FetchProjectInfoResponse>({
       mergeAlgorithm: projectSettingsResponse.data!.mergeAlgorithm,
       fields: projectFields,
@@ -430,6 +430,7 @@ export const projectMetadataSlice = createSlice({
       });
       state.data[projectAbbrev].projectFields = fields;
 
+      // Calculate the project view based on the project fields, their source, and merge algorithm
       const viewFieldMap: Record<string, string[]> = {};
       fields.forEach((field) => {
         viewFieldMap[field.fieldName] = calculateViewFieldNames(
