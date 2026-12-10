@@ -13,6 +13,7 @@ import {
 } from '../../../app/projectMetadataSlice';
 import { useAppSelector } from '../../../app/store';
 import { Theme } from '../../../assets/themes/theme';
+import { HAS_SEQUENCES } from '../../../constants/metadataConsts';
 import MetadataLoadingState, { hasCompleteData } from '../../../constants/metadataLoadingState';
 import type ProjectWidgetProps from '../../../types/projectwidget.props';
 import type { Sample } from '../../../types/sample.interface';
@@ -24,8 +25,6 @@ import ExportVegaPlot from '../../Plots/ExportVegaPlot';
 
 // Takes y-axis field as an optional parameter;
 // defaults to Organisation, which gets special handling
-
-const HAS_SEQ = 'Has_sequences';
 
 const CHART_COLORS = {
   AVAILABLE: Theme.SecondaryLightGreen,
@@ -59,8 +58,8 @@ function HasSeq(props: HasSeqWidgetProps) {
   const [showMissingOnly, setShowMissingOnly] = useState(false);
 
   const dateStatusTransform = {
-    calculate: `datum['${HAS_SEQ}'] === 'True' ? 'Available' : 'Missing'`,
-    as: `${HAS_SEQ}_status`,
+    calculate: `datum['${HAS_SEQUENCES}'] === 'True' ? 'Available' : 'Missing'`,
+    as: `${HAS_SEQUENCES}_status`,
   };
 
   function handleItemClick(item: any) {
@@ -70,11 +69,11 @@ function HasSeq(props: HasSeqWidgetProps) {
     }
     if (!item || !item.datum) return;
 
-    const status = item.datum[`${HAS_SEQ}_status`];
+    const status = item.datum[`${HAS_SEQUENCES}_status`];
     const category = item.datum[categoryField!];
 
     const drillDownTableMetaFilters: DataTableFilterMeta = {
-      [HAS_SEQ]: {
+      [HAS_SEQUENCES]: {
         operator: FilterOperator.AND,
         constraints: [
           {
@@ -124,7 +123,7 @@ function HasSeq(props: HasSeqWidgetProps) {
             axis: { title: axisTitle },
           },
           color: {
-            field: `${HAS_SEQ}_status`,
+            field: `${HAS_SEQUENCES}_status`,
             scale: {
               domain: ['Available', 'Missing'],
               range: [CHART_COLORS.AVAILABLE, CHART_COLORS.MISSING],
@@ -144,18 +143,18 @@ function HasSeq(props: HasSeqWidgetProps) {
           },
           y: { field: categoryField },
           detail: {
-            field: `${HAS_SEQ}_status`,
+            field: `${HAS_SEQUENCES}_status`,
           },
         },
       },
     ],
     title: {
-      text: `${HAS_SEQ} counts`,
+      text: `${HAS_SEQUENCES} counts`,
       anchor: 'middle',
       fontSize: 12,
     },
     usermeta: {
-      hasSeqField: HAS_SEQ,
+      hasSeqField: HAS_SEQUENCES,
     },
   });
 
@@ -174,8 +173,8 @@ function HasSeq(props: HasSeqWidgetProps) {
       const fields = data.fields!.map((field) => field.columnName);
       if (!fields.includes(categoryField!)) {
         setErrorMessage(`Field ${categoryField} not found in project`);
-      } else if (!fields.includes(HAS_SEQ)) {
-        setErrorMessage(`Field ${HAS_SEQ} not found in project`);
+      } else if (!fields.includes(HAS_SEQUENCES)) {
+        setErrorMessage(`Field ${HAS_SEQUENCES} not found in project`);
       }
     }
   }, [data?.loadingState, categoryField]);
@@ -190,14 +189,14 @@ function HasSeq(props: HasSeqWidgetProps) {
 
       const spec = createSpec();
       const compiledSpec = compile(spec as TopLevelSpec).spec;
-      const pruned = pruneColumns(filteredData!, [categoryField!, HAS_SEQ]);
+      const pruned = pruneColumns(filteredData!, [categoryField!, HAS_SEQUENCES]);
       let copy = pruned.map((item: any) => ({
         ...item,
       }));
 
       // If showMissingOnly is true, filter the data to only include items where the field is missing
       if (showMissingOnly) {
-        copy = copy.filter((item: any) => !item[HAS_SEQ]);
+        copy = copy.filter((item: any) => !item[HAS_SEQUENCES]);
       }
 
       (compiledSpec.data![0] as InlineData).values = copy;

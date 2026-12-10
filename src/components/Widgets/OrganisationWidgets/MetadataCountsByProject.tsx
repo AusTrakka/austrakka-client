@@ -7,6 +7,7 @@ import { useStableNavigate } from '../../../app/NavigationContext';
 import { type OrgMetadataState, selectOrgMetadata } from '../../../app/orgMetadataSlice';
 import { type RootState, useAppSelector } from '../../../app/store';
 import { Theme } from '../../../assets/themes/theme';
+import { SHARED_GROUPS_FIELD } from '../../../constants/metadataConsts';
 import MetadataLoadingState, { hasCompleteData } from '../../../constants/metadataLoadingState';
 import { columnStyleRules, combineClasses } from '../../../styles/metadataFieldStyles';
 import type { Sample } from '../../../types/sample.interface';
@@ -18,7 +19,6 @@ import type { PrimeReactColumnDefinition } from '../../../utilities/tableUtils';
 // Displays matrix of sample counts for projects vs a single metadata category
 // Requires Projects field to be present in the metadata
 
-const SHARED_GROUPS_FIELD = 'Projects';
 const UNKNOWN_VALUE_LABEL = 'unknown'; // label for samples with no value for the category field
 const UNSHARED_ROW = 'Unshared';
 
@@ -141,7 +141,7 @@ function MetadataCountsByProject(props: MetadataCountsByProjectProps) {
   useEffect(() => {
     if (!data?.fields || errorMessage) return;
     if (data.loadingState === MetadataLoadingState.DATA_LOADED) {
-      // Get counts of samples for each value of categoryField and Shared_groups
+      // Get counts of samples for each value of categoryField and SHARED_GROUPS_FIELD
       const { rows, categoryColumns } = buildSharedGroupsMatrix(
         data.metadata as Sample[],
         categoryField,

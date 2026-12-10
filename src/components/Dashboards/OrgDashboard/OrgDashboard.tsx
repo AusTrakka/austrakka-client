@@ -17,19 +17,18 @@ import {
 } from '../../../app/orgMetadataSlice';
 import { useAppSelector } from '../../../app/store';
 import { Theme } from '../../../assets/themes/theme';
+import { HAS_SEQUENCES, SHARED_GROUPS_FIELD } from '../../../constants/metadataConsts';
 import { hasCompleteData } from '../../../constants/metadataLoadingState';
 import RecordTypes from '../../../constants/record-type.enum';
 import { cardStyle, tallCardStyle } from '../../../styles/dashboardStyles';
 import { WidgetType } from '../../../types/widget.props';
-import { maxObj } from '../../../utilities/dataProcessingUtils';
+import { CountMetric, maxObj } from '../../../utilities/dataProcessingUtils';
 import { formatDateAsTwoStrings } from '../../../utilities/dateUtils';
 import MetadataCountsByProject from '../../Widgets/OrganisationWidgets/MetadataCountsByProject';
 import MetadataCountsByProjectHeatMap from '../../Widgets/OrganisationWidgets/MetadataCountsByProjectHeatMap';
 import ProjectCounts from '../../Widgets/OrganisationWidgets/ProjectCounts';
 import RecentActivityChart from '../../Widgets/OrganisationWidgets/RecentActivityChart';
-import SimpleMetadataCount, {
-  CountMetric,
-} from '../../Widgets/OrganisationWidgets/SimpleMetadataCount';
+import SimpleMetadataCount from '../../Widgets/OrganisationWidgets/SimpleMetadataCount';
 import HasSeq from '../../Widgets/ProjectWidgets/EChartsWidgets/HasSeqEchart';
 import MetadataCounts from '../../Widgets/ProjectWidgets/EChartsWidgets/MetadataCountsEcharts';
 import MetadataValuePieChart from '../../Widgets/ProjectWidgets/EChartsWidgets/MetadataValuePieEchart';
@@ -185,7 +184,7 @@ function OrgDashboard(props: OrgDashboardProps) {
                         filteredData={data?.metadata ?? []}
                         label="Unshared samples"
                         countWarningLimit={0}
-                        field={'Projects'}
+                        field={SHARED_GROUPS_FIELD}
                         countMetric={CountMetric.MISSING}
                       />
                       <SimpleMetadataCount
@@ -194,7 +193,7 @@ function OrgDashboard(props: OrgDashboardProps) {
                         filteredData={data?.metadata ?? []}
                         label="Missing sequences"
                         countWarningLimit={0}
-                        field={'Has_sequences'}
+                        field={HAS_SEQUENCES}
                         countMetric={CountMetric.MISSING}
                       />
                       <SimpleMetadataCount

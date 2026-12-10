@@ -7,6 +7,7 @@ import {
   selectProjectMetadata,
 } from '../../../app/projectMetadataSlice';
 import { useAppSelector } from '../../../app/store';
+import { HAS_SEQUENCES } from '../../../constants/metadataConsts';
 import { hasCompleteData } from '../../../constants/metadataLoadingState';
 import type ProjectWidgetProps from '../../../types/projectwidget.props';
 import { maxObj } from '../../../utilities/dataProcessingUtils';
@@ -35,7 +36,7 @@ function SampleSummary(props: SampleSummaryProps) {
   const allSamplesFilter: any[] = [];
 
   const hasSequenceFilter: DataTableFilterMeta = {
-    Has_sequences: {
+    [HAS_SEQUENCES]: {
       operator: FilterOperator.AND,
       constraints: [
         {
@@ -172,14 +173,14 @@ function SampleSummary(props: SampleSummaryProps) {
                 <Typography variant="h5" paddingBottom={1} color="primary">
                   Records without sequences
                 </Typography>
-                {data!.fields!.some((field) => field.columnName === 'Has_sequences') ? (
+                {data!.fields!.some((field) => field.columnName === HAS_SEQUENCES) ? (
                   <>
                     <Typography variant="h2" paddingBottom={1} color="primary">
                       {filteredData!
-                        .filter((sample) => !sample.Has_sequences)
+                        .filter((sample) => !sample[HAS_SEQUENCES])
                         .length.toLocaleString('en-US') +
                         (timeFilterObject && Object.keys(timeFilterObject).length > 0
-                          ? ` (${(data!.metadata!.filter((sample) => !sample.Has_sequences).length).toLocaleString('en-US')})`
+                          ? ` (${(data!.metadata!.filter((sample) => !sample[HAS_SEQUENCES]).length).toLocaleString('en-US')})`
                           : '')}
                     </Typography>
                     <DrilldownButton

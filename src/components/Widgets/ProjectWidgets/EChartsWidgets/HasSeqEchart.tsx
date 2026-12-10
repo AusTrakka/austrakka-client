@@ -15,6 +15,7 @@ import { selectOrgMetadata } from '../../../../app/orgMetadataSlice';
 import { selectProjectMetadata } from '../../../../app/projectMetadataSlice';
 import { type RootState, useAppSelector } from '../../../../app/store';
 import { Theme } from '../../../../assets/themes/theme';
+import { HAS_SEQUENCES, SHARED_GROUPS_FIELD } from '../../../../constants/metadataConsts';
 import MetadataLoadingState, { hasCompleteData } from '../../../../constants/metadataLoadingState';
 import type { Sample } from '../../../../types/sample.interface';
 import { type GenericMetadataWidgetProps, WidgetType } from '../../../../types/widget.props';
@@ -24,10 +25,8 @@ import ChartInfoTooltip from './InfoToolTip';
 
 const STABLE_CAT_FIELD = 'Organisation';
 const STABLE_CAT_FIELD_LABEL = 'Organisation';
-const SHARED_GROUPS_FIELD = 'Projects';
 const UNSHARED_VALUE = 'Not shared'; // label for samples with no value for the category field
 
-const HAS_SEQ = 'Has_sequences';
 const ROW_HEIGHT = 45;
 const MIN_HEIGHT = 240;
 const MAX_HEIGHT = 1200;
@@ -85,7 +84,8 @@ function HasSeq({
       const fieldNames = data.fields.map((f) => f.columnName);
       if (!fieldNames.includes(categoryFieldStable))
         return `Field ${categoryFieldStable} not found in ${widgetType}`;
-      if (!fieldNames.includes(HAS_SEQ)) return `Field ${HAS_SEQ} not found in ${widgetType}`;
+      if (!fieldNames.includes(HAS_SEQUENCES))
+        return `Field ${HAS_SEQUENCES} not found in ${widgetType}`;
     }
     return null;
   }, [data, categoryFieldStable, widgetType]);
@@ -106,7 +106,7 @@ function HasSeq({
           projects.push(UNSHARED_VALUE); // add to "not shared" category instead of skipping
         }
 
-        const isAvailable = sample[HAS_SEQ as keyof Sample] === 'True';
+        const isAvailable = sample[HAS_SEQUENCES as keyof Sample] === 'True';
 
         projects.forEach((project) => {
           if (isAvailable) {
@@ -120,7 +120,7 @@ function HasSeq({
       for (const sample of filteredData) {
         const raw = (sample[categoryFieldStable as keyof Sample] as string) ?? '';
         const label = raw;
-        const isAvailable = sample[HAS_SEQ as keyof Sample] === 'True';
+        const isAvailable = sample[HAS_SEQUENCES as keyof Sample] === 'True';
         if (isAvailable) {
           availableMap.set(label, (availableMap.get(label) ?? 0) + 1);
         } else {
@@ -183,7 +183,7 @@ function HasSeq({
       }
 
       const filters: DataTableFilterMeta = {
-        [HAS_SEQ]: {
+        [HAS_SEQUENCES]: {
           operator: FilterOperator.AND,
           constraints: [{ matchMode: FilterMatchMode.EQUALS, value: isAvailable }],
         },
@@ -249,7 +249,7 @@ function HasSeq({
       yAxis: {
         type: 'category',
         axisLabel: { fontSize: 11 },
-        name: axisTitleStable === 'Shared_groups' ? 'Projects' : axisTitleStable,
+        name: axisTitleStable === SHARED_GROUPS_FIELD ? 'Projects' : axisTitleStable,
         nameLocation: 'middle',
         nameRotate: 90,
         nameGap: 60,
