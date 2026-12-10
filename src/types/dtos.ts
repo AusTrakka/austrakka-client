@@ -381,7 +381,6 @@ export interface DataSetEntry {
   createdBy: string;
   uploadedDate: Date;
   fields: string[];
-  viewFields: string[]; // this is currently calculated client-side
 }
 
 export interface Role {
