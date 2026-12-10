@@ -118,7 +118,9 @@ function UploadMetadata() {
   const { token, tokenLoading } = useApi();
   const theme = useTheme();
 
-  const canUpload = selectedDataOwner && selectedProforma && files.length > 0;
+  const canUpload =
+    (selectedDataOwner && selectedProforma && files.length > 0) ||
+    (selectedProforma && options.append && files.length > 0);
 
   // Data owner
   useEffect(() => {
@@ -438,7 +440,9 @@ function UploadMetadata() {
           <FormControl size="small" sx={formControlStyles} variant="standard">
             <InputLabel
               id="select-data-owner-label"
-              sx={{ color: selectedDataOwner ? 'inherit' : theme.palette.error.main }}
+              sx={{
+                color: selectedDataOwner || options.append ? 'inherit' : theme.palette.error.main,
+              }}
             >
               Data Owner
             </InputLabel>
@@ -446,6 +450,7 @@ function UploadMetadata() {
               labelId="select-data-owner-label"
               id="select-data-owner"
               value={selectedDataOwner || ''}
+              disabled={options.append}
               onChange={(e) => setSelectedDataOwner(e.target.value)}
             >
               {availableDataOwners.map((org) => (
@@ -454,7 +459,7 @@ function UploadMetadata() {
                 </MenuItem>
               ))}
             </Select>
-            <FormHelperText>Required</FormHelperText>
+            <FormHelperText>{options.append ? 'Optional' : 'Required'}</FormHelperText>
           </FormControl>
 
           {/* Proforma Selection */}
