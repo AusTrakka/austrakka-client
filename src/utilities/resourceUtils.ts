@@ -602,4 +602,4 @@ const announcementRoot = '/api/Announcement';
 export const createAnnouncement = async (
   data: Announcement,
   token: string,
-): Promise<ResponseObject> => await callPost(`${announcementRoot}`, token, data);
+): Promise<ResponseObject> => await callPOST(`${announcementRoot}`, token, data);
