@@ -226,7 +226,7 @@ export async function callPUT(
   });
 }
 
-export async function callPost<T>(
+export async function callPOST<T>(
   url: string,
   token: string,
   body: any,
