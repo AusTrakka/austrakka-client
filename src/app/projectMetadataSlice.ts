@@ -9,6 +9,7 @@ import type {
   ProjectFieldColours,
   ProjectViewField,
 } from '../types/dtos';
+import type { ResponseObject } from '../types/responseObject.interface';
 import type { Sample } from '../types/sample.interface';
 import { sortColourScheme } from '../utilities/dataProcessingUtils';
 import {
