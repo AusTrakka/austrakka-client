@@ -3,13 +3,14 @@ import type { MapSupportInfo } from '../components/Maps/mapMeta';
 import { MergeAlgorithm } from '../constants/mergeAlgorithm';
 import { HAS_SEQUENCES, SAMPLE_ID_FIELD } from '../constants/metadataConsts';
 import MetadataLoadingState from '../constants/metadataLoadingState';
-import type { ProjectField, ProjectView, ProjectViewField } from '../types/dtos';
+import type { DataSetEntry, ProjectField, ProjectViewField } from '../types/dtos';
+import type { ResponseObject } from '../types/responseObject.interface';
 import type { Sample } from '../types/sample.interface';
 import {
+  getDatasets,
   getLatestActivityTime,
   getProjectDetails,
   getProjectFields,
-  getProjectView,
   getProjectViewData,
 } from '../utilities/resourceUtils';
 import { listenerMiddleware } from './listenerMiddleware';
@@ -62,6 +63,11 @@ const projectMetadataInitialStateCreator = (projectAbbrev: string): ProjectMetad
   isDataStale: false,
   watermarkTrees: false,
 });
+
+interface ProjectView {
+  fields: string[];
+  viewFields: string[];
+}
 
 interface ProjectMetadataSliceState {
   data: { [projectAbbrev: string]: ProjectMetadataState };
@@ -129,7 +135,7 @@ const getProjectLatestActivityTime = createAsyncThunk(
   },
 );
 
-// Fetch project fields and views
+// Fetch project fields and datasets, and calculate the project view
 const fetchProjectInfo = createAsyncThunk(
   'projectMetadata/fetchProjectInfo',
   async (
@@ -144,12 +150,11 @@ const fetchProjectInfo = createAsyncThunk(
       return rejectWithValue(fieldsResponse.error);
     }
 
-    const viewsResponse = await getProjectView(projectAbbrev, token!);
-    if (viewsResponse.status !== 'Success') {
-      return rejectWithValue(viewsResponse.error);
-    }
-    if (!viewsResponse.data) {
-      return rejectWithValue(`No project views found for ${projectAbbrev}`);
+    const datasetResponse = (await getDatasets(projectAbbrev, token!)) as ResponseObject<
+      DataSetEntry[]
+    >;
+    if (datasetResponse.status !== 'Success') {
+      return rejectWithValue(datasetResponse.error);
     }
 
     const projectSettingsResponse = await getProjectDetails(projectAbbrev, token!);
@@ -157,10 +162,13 @@ const fetchProjectInfo = createAsyncThunk(
       return rejectWithValue(projectSettingsResponse.error);
     }
 
+    const projectFields = fieldsResponse.data as ProjectField[];
+    const view: ProjectView = { fields: projectFields.map((x) => x.fieldName), viewFields: [] };
+
     return fulfillWithValue<FetchProjectInfoResponse>({
       mergeAlgorithm: projectSettingsResponse.data!.mergeAlgorithm,
-      fields: fieldsResponse.data as ProjectField[],
-      view: viewsResponse.data,
+      fields: projectFields,
+      view: view,
       watermarkTrees: projectSettingsResponse.data!.watermarkTrees,
     });
   },
@@ -176,10 +184,9 @@ const fetchDataView = createAsyncThunk(
     const state = getState() as RootState;
     const { token } = state.projectMetadataState;
     const response = await getProjectViewData(projectAbbrev, token!);
-    if (response.ok) {
+    if (response.status === 'Success' && response.data !== undefined) {
       try {
-        const data: Sample[] = await response.json();
-        return fulfillWithValue<FetchDataViewResponse>({ data });
+        return fulfillWithValue<FetchDataViewResponse>({ data: response.data });
       } catch (_e) {
         return rejectWithValue('An error occurred parsing project metadata');
       }
@@ -395,6 +402,7 @@ export const projectMetadataSlice = createSlice({
       });
       state.data[projectAbbrev].projectFields = fields;
 
+      // Calculate the project view based on the project fields, their source, and merge algorithm
       const viewFieldMap: Record<string, string[]> = {};
       fields.forEach((field) => {
         viewFieldMap[field.fieldName] = calculateViewFieldNames(
