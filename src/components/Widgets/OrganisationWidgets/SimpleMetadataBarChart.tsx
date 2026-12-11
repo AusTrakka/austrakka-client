@@ -14,7 +14,7 @@ import { hasCompleteData } from '../../../constants/metadataLoadingState';
 import type { Sample } from '../../../types/sample.interface';
 import { type GenericMetadataWidgetProps, WidgetType } from '../../../types/widget.props';
 import { resolveColourMap } from '../../../utilities/colourUtils';
-import { isNullOrEmpty } from '../../../utilities/dataProcessingUtils';
+import { hasSequence, isNullOrEmpty } from '../../../utilities/dataProcessingUtils';
 import { updateTabUrlWithSearch } from '../../../utilities/navigationUtils';
 
 // This is a simple single-bar bar chart that shows a breakdown of a single metadata field for a set of samples.
@@ -75,16 +75,10 @@ function SimpleMetadataBarChart(props: SimpleMetadataBarChartProps) {
       return [{ name: NO_DATA_LABEL, value: 1 }];
     }
     if (isHasSeq) {
-      let available = 0;
-      let missing = 0;
-      for (const sample of filteredData) {
-        const hasSeq = sample[field as keyof Sample];
-        if (hasSeq === 'True') available += 1;
-        else missing += 1;
-      }
+      const available = filteredData.filter(hasSequence).length;
       return [
         { name: 'Available', value: available },
-        { name: 'Missing', value: missing },
+        { name: 'Missing', value: filteredData.length - available },
       ];
     }
     if (isSharedGroups) {

@@ -19,6 +19,7 @@ import { HAS_SEQUENCES, SHARED_GROUPS_FIELD } from '../../../../constants/metada
 import MetadataLoadingState, { hasCompleteData } from '../../../../constants/metadataLoadingState';
 import type { Sample } from '../../../../types/sample.interface';
 import { type GenericMetadataWidgetProps, WidgetType } from '../../../../types/widget.props';
+import { hasSequence } from '../../../../utilities/dataProcessingUtils';
 import { getWidgetExportName } from '../../../../utilities/fileUtils';
 import { updateTabUrlWithSearch } from '../../../../utilities/navigationUtils';
 import ChartInfoTooltip from './InfoToolTip';
@@ -106,7 +107,7 @@ function HasSeq({
           projects.push(UNSHARED_VALUE); // add to "not shared" category instead of skipping
         }
 
-        const isAvailable = sample[HAS_SEQUENCES as keyof Sample] === 'True';
+        const isAvailable = hasSequence(sample);
 
         projects.forEach((project) => {
           if (isAvailable) {
@@ -120,7 +121,7 @@ function HasSeq({
       for (const sample of filteredData) {
         const raw = (sample[categoryFieldStable as keyof Sample] as string) ?? '';
         const label = raw;
-        const isAvailable = sample[HAS_SEQUENCES as keyof Sample] === 'True';
+        const isAvailable = hasSequence(sample);
         if (isAvailable) {
           availableMap.set(label, (availableMap.get(label) ?? 0) + 1);
         } else {

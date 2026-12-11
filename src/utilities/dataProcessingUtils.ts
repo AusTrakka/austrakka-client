@@ -1,4 +1,5 @@
 import { CustomFilterOperators } from '../components/DataFilters/fieldTypeOperators';
+import { HAS_SEQUENCES } from '../constants/metadataConsts';
 import type { Sample } from '../types/sample.interface';
 
 export enum CountMetric {
@@ -84,10 +85,14 @@ export function countPresentOrMissing(property: string, array: Array<any>) {
   ];
 }
 
+export function hasSequence(sample: Sample): boolean {
+  return String(sample?.[HAS_SEQUENCES]).toLowerCase() === 'true';
+}
+
 export function countHasSequence(data: Sample[]) {
   let trueCount = 0;
   data.forEach((item) => {
-    if (String(item?.Has_sequences).toLowerCase() === 'true') {
+    if (hasSequence(item)) {
       trueCount += 1;
     }
   });
