@@ -19,9 +19,7 @@ import { listenerMiddleware } from './listenerMiddleware';
 import {
   compareDatesDesc,
   getEmptyStringColumns,
-  normaliseHasSequencesTrueBoolWithString,
   replaceDateStrings,
-  replaceHasSequencesNullsWithFalse,
   replaceIntStrings,
   replaceNullsWithEmpty,
 } from './metadataSliceUtils';
@@ -375,10 +373,6 @@ export const orgMetadataSlice = createSlice({
       const fields = state.data[orgAbbrev].fields!;
       const fieldNames = fields.map((f) => f.columnName);
 
-      if (fieldNames.includes(HAS_SEQUENCES)) {
-        replaceHasSequencesNullsWithFalse(data);
-        normaliseHasSequencesTrueBoolWithString(data);
-      }
       replaceNullsWithEmpty(data);
 
       state.data[orgAbbrev].emptyColumns = getEmptyStringColumns(data, fieldNames);

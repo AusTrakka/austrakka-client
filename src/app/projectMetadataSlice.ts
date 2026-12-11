@@ -20,9 +20,7 @@ import {
   calculateViewFieldNames,
   getEmptyStringColumns,
   insertUnpopulatedOverrideFields,
-  normaliseHasSequencesTrueBoolWithString,
   replaceDateStrings,
-  replaceHasSequencesNullsWithFalse,
   replaceIntStrings,
   replaceNullsWithEmpty,
 } from './metadataSliceUtils';
@@ -448,10 +446,6 @@ export const projectMetadataSlice = createSlice({
       const { data } = action.payload as FetchDataViewResponse;
       const { viewFields } = state.data[projectAbbrev].view!;
 
-      if (viewFields.includes(HAS_SEQUENCES)) {
-        replaceHasSequencesNullsWithFalse(data);
-        normaliseHasSequencesTrueBoolWithString(data);
-      }
       replaceNullsWithEmpty(data);
 
       if (state.data[projectAbbrev].mergeAlgorithm === MergeAlgorithm.OVERRIDE) {

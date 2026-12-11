@@ -60,28 +60,6 @@ export function getEmptyStringColumns(data: Sample[], fields: string[]): string[
   return fields.filter((field) => data.every((sample) => sample[field] === ''));
 }
 
-export function replaceHasSequencesNullsWithFalse(data: Sample[]) {
-  data.map((sample) => {
-    if (sample[HAS_SEQUENCES] === null || sample[HAS_SEQUENCES] === '') {
-      sample[HAS_SEQUENCES] = false;
-    }
-    return sample;
-  });
-
-  return data;
-}
-
-export function normaliseHasSequencesTrueBoolWithString(data: Sample[]) {
-  data.map((sample) => {
-    if (sample[HAS_SEQUENCES] === 'True' || sample[HAS_SEQUENCES] === true) {
-      sample[HAS_SEQUENCES] = 'True';
-    }
-    return sample;
-  });
-
-  return data;
-}
-
 // Given sample data and field details, replace int strings with int values
 export function replaceIntStrings(data: Sample[], fields: Field[], fieldNames: string[]) {
   const fieldDetails = getFieldDetails(fieldNames, fields);
