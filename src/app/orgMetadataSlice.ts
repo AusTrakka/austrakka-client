@@ -1,11 +1,6 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { FieldTypes } from '../constants/fieldTypes';
-import {
-  DATE_CREATED,
-  DATE_UPDATED,
-  HAS_SEQUENCES,
-  SAMPLE_ID_FIELD,
-} from '../constants/metadataConsts';
+import { DATE_CREATED, DATE_UPDATED, SAMPLE_ID_FIELD } from '../constants/metadataConsts';
 import MetadataLoadingState from '../constants/metadataLoadingState';
 import RecordTypes from '../constants/record-type.enum';
 import type { MetaDataColumn } from '../types/dtos';

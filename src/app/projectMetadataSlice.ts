@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { MapSupportInfo } from '../components/Maps/mapMeta';
 import { MergeAlgorithm } from '../constants/mergeAlgorithm';
-import { HAS_SEQUENCES, SAMPLE_ID_FIELD } from '../constants/metadataConsts';
+import { SAMPLE_ID_FIELD } from '../constants/metadataConsts';
 import MetadataLoadingState from '../constants/metadataLoadingState';
 import type { DataSetEntry, ProjectField, ProjectViewField } from '../types/dtos';
 import type { ResponseObject } from '../types/responseObject.interface';

@@ -2,7 +2,6 @@ import { MapRegistry, type MapSupportInfo } from '../components/Maps/mapMeta';
 import { FieldSource } from '../constants/fieldSource';
 import { FieldTypes } from '../constants/fieldTypes';
 import { MergeAlgorithm } from '../constants/mergeAlgorithm';
-import { HAS_SEQUENCES } from '../constants/metadataConsts';
 import type { Field, ProjectField } from '../types/dtos';
 import type { Sample } from '../types/sample.interface';
 import { findSupplement, getCountryCode, isSubdivision } from '../utilities/mapUtils';
