@@ -15,6 +15,7 @@ import { useApi } from '../../../app/ApiContext';
 import { reloadOrgMetadata } from '../../../app/orgMetadataSlice';
 import { useAppDispatch } from '../../../app/store';
 import LoadingState from '../../../constants/loadingState';
+import { SHARED_GROUPS_FIELD } from '../../../constants/metadataConsts';
 import { ResponseType } from '../../../constants/responseType';
 import type { ResponseObject } from '../../../types/responseObject.interface';
 import type { Sample } from '../../../types/sample.interface';
@@ -59,7 +60,10 @@ function OrgSampleDisable(props: OrgSampleDisableProps) {
 
   // Collect deduped list of projects these samples have been shared with (if shared_groups is available)
   const sharedProjects = useMemo(
-    () => Array.from(new Set(selectedSamples.flatMap((s) => parseSharedGroups(s.Shared_groups)))),
+    () =>
+      Array.from(
+        new Set(selectedSamples.flatMap((s) => parseSharedGroups(s[SHARED_GROUPS_FIELD]))),
+      ),
     [selectedSamples],
   );
 

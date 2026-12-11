@@ -16,6 +16,7 @@ import { useStableNavigate } from '../../../app/NavigationContext';
 import { type OrgMetadataState, selectOrgMetadata } from '../../../app/orgMetadataSlice';
 import { type RootState, useAppSelector } from '../../../app/store';
 import { Theme } from '../../../assets/themes/theme';
+import { SHARED_GROUPS_FIELD } from '../../../constants/metadataConsts';
 import MetadataLoadingState, { hasCompleteData } from '../../../constants/metadataLoadingState';
 import { columnStyleRules } from '../../../styles/metadataFieldStyles';
 import type { Sample } from '../../../types/sample.interface';
@@ -25,7 +26,6 @@ import { getSharedProjectNames } from '../../../utilities/dataProcessingUtils';
 import { updateTabUrlWithSearch } from '../../../utilities/navigationUtils';
 import { insertEChartBreakOpportunities } from '../../../utilities/renderUtils';
 
-const SHARED_GROUPS_FIELD = 'Projects';
 const UNKNOWN_VALUE_LABEL = 'unknown';
 const UNSHARED_ROW = 'Unshared';
 

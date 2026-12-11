@@ -2,7 +2,6 @@ import { MapRegistry, type MapSupportInfo } from '../components/Maps/mapMeta';
 import { FieldSource } from '../constants/fieldSource';
 import { FieldTypes } from '../constants/fieldTypes';
 import { MergeAlgorithm } from '../constants/mergeAlgorithm';
-import { HAS_SEQUENCES } from '../constants/metadataConsts';
 import type { Field, ProjectField } from '../types/dtos';
 import type { Sample } from '../types/sample.interface';
 import { findSupplement, getCountryCode, isSubdivision } from '../utilities/mapUtils';
@@ -58,28 +57,6 @@ export function getEmptyStringColumns(data: Sample[], fields: string[]): string[
   if (data.length === 0) return [];
 
   return fields.filter((field) => data.every((sample) => sample[field] === ''));
-}
-
-export function replaceHasSequencesNullsWithFalse(data: Sample[]) {
-  data.map((sample) => {
-    if (sample[HAS_SEQUENCES] === null || sample[HAS_SEQUENCES] === '') {
-      sample[HAS_SEQUENCES] = false;
-    }
-    return sample;
-  });
-
-  return data;
-}
-
-export function normaliseHasSequencesTrueBoolWithString(data: Sample[]) {
-  data.map((sample) => {
-    if (sample[HAS_SEQUENCES] === 'True' || sample[HAS_SEQUENCES] === true) {
-      sample[HAS_SEQUENCES] = 'True';
-    }
-    return sample;
-  });
-
-  return data;
 }
 
 // Given sample data and field details, replace int strings with int values
