@@ -51,7 +51,7 @@ interface Recipient {
 const toUserRecipient = (user: UserList): Recipient => ({
   type: RecipientTypes.User,
   identifier: user.globalId,
-  displayName: `${user.username} (${user.contactEmail})`,
+  displayName: `${user.name} (${user.contactEmail})`,
 });
 
 const toOrganisationRecipient = (org: Organisation): Recipient => ({
@@ -484,12 +484,12 @@ function Notify() {
                   display: recipientMode !== RecipientTypes.User ? 'none' : undefined,
                 }}
                 options={filteredUsers}
-                getOptionLabel={(option) => option.username}
+                getOptionLabel={(option) => option.name}
                 renderOption={(props, option) => {
                   const { key, ...optionProps } = props;
                   return (
                     <Box component="li" key={option.username} {...optionProps}>
-                      <Typography sx={{ mr: 1 }}>{option.username}</Typography>
+                      <Typography sx={{ mr: 1 }}>{option.name}</Typography>
                       <Typography color="text.secondary">— {option.contactEmail}</Typography>
                     </Box>
                   );
@@ -665,7 +665,7 @@ function Notify() {
                     return (
                       <Chip
                         key={f.username}
-                        label={`${f.username} (${f.contactEmail})`}
+                        label={`${f.displayName} (${f.contactEmail})`}
                         sx={{ margin: '5px' }}
                       />
                     );
