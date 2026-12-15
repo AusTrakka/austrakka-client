@@ -9,11 +9,12 @@ import { selectOrgMetadata } from '../../../app/orgMetadataSlice';
 import { selectProjectMetadata } from '../../../app/projectMetadataSlice';
 import { type RootState, useAppSelector } from '../../../app/store';
 import { Theme } from '../../../assets/themes/theme';
+import { HAS_SEQUENCES, SHARED_GROUPS_FIELD } from '../../../constants/metadataConsts';
 import { hasCompleteData } from '../../../constants/metadataLoadingState';
 import type { Sample } from '../../../types/sample.interface';
 import { type GenericMetadataWidgetProps, WidgetType } from '../../../types/widget.props';
 import { resolveColourMap } from '../../../utilities/colourUtils';
-import { isNullOrEmpty } from '../../../utilities/dataProcessingUtils';
+import { hasSequence, isNullOrEmpty } from '../../../utilities/dataProcessingUtils';
 import { updateTabUrlWithSearch } from '../../../utilities/navigationUtils';
 
 // This is a simple single-bar bar chart that shows a breakdown of a single metadata field for a set of samples.
@@ -25,8 +26,6 @@ const NO_DATA_LABEL = 'No data';
 const NO_DATA_COLOR = Theme.PrimaryGrey300; // color for the "No data" segment
 
 // Fields that need bespoke bucketing instead of "count each distinct raw value"
-const HAS_SEQ = 'Has_sequences';
-const SHARED_GROUPS_FIELD = 'Projects';
 const UNSHARED_VALUE = 'Not shared'; // label for samples with no value for the category field
 
 interface SimpleMetadataBarChartProps extends GenericMetadataWidgetProps {
@@ -66,7 +65,7 @@ function SimpleMetadataBarChart(props: SimpleMetadataBarChartProps) {
   const chartInstanceId = useId();
   const { navigate } = useStableNavigate();
 
-  const isHasSeq = field === HAS_SEQ;
+  const isHasSeq = field === HAS_SEQUENCES;
   const isSharedGroups = field === SHARED_GROUPS_FIELD;
 
   // Aggregate counts per category for this field
@@ -76,16 +75,10 @@ function SimpleMetadataBarChart(props: SimpleMetadataBarChartProps) {
       return [{ name: NO_DATA_LABEL, value: 1 }];
     }
     if (isHasSeq) {
-      let available = 0;
-      let missing = 0;
-      for (const sample of filteredData) {
-        const hasSeq = sample[field as keyof Sample];
-        if (hasSeq === 'True') available += 1;
-        else missing += 1;
-      }
+      const available = filteredData.filter(hasSequence).length;
       return [
         { name: 'Available', value: available },
-        { name: 'Missing', value: missing },
+        { name: 'Missing', value: filteredData.length - available },
       ];
     }
     if (isSharedGroups) {

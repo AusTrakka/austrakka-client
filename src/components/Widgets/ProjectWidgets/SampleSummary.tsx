@@ -7,9 +7,10 @@ import {
   selectProjectMetadata,
 } from '../../../app/projectMetadataSlice';
 import { useAppSelector } from '../../../app/store';
+import { HAS_SEQUENCES } from '../../../constants/metadataConsts';
 import { hasCompleteData } from '../../../constants/metadataLoadingState';
 import type ProjectWidgetProps from '../../../types/projectwidget.props';
-import { maxObj } from '../../../utilities/dataProcessingUtils';
+import { CountMetric, countHasSequence, maxObj } from '../../../utilities/dataProcessingUtils';
 import { formatDateAsTwoStrings } from '../../../utilities/dateUtils';
 import { updateTabUrlWithSearch } from '../../../utilities/navigationUtils';
 import DrilldownButton from '../../Common/DrilldownButton';
@@ -35,7 +36,7 @@ function SampleSummary(props: SampleSummaryProps) {
   const allSamplesFilter: any[] = [];
 
   const hasSequenceFilter: DataTableFilterMeta = {
-    Has_sequences: {
+    [HAS_SEQUENCES]: {
       operator: FilterOperator.AND,
       constraints: [
         {
@@ -140,6 +141,9 @@ function SampleSummary(props: SampleSummaryProps) {
     );
   };
 
+  const hasSequenceFiltered = countHasSequence(filteredData ?? []);
+  const hasSequenceUnfiltered = countHasSequence(data?.metadata ?? []);
+
   return (
     <Box maxWidth={900} mr="auto">
       <Grid container spacing={10} direction="row" justifyContent="start">
@@ -172,14 +176,14 @@ function SampleSummary(props: SampleSummaryProps) {
                 <Typography variant="h5" paddingBottom={1} color="primary">
                   Records without sequences
                 </Typography>
-                {data!.fields!.some((field) => field.columnName === 'Has_sequences') ? (
+                {data!.fields!.some((field) => field.columnName === HAS_SEQUENCES) ? (
                   <>
                     <Typography variant="h2" paddingBottom={1} color="primary">
-                      {filteredData!
-                        .filter((sample) => !sample.Has_sequences)
-                        .length.toLocaleString('en-US') +
+                      {hasSequenceFiltered
+                        .find((count) => count.status === CountMetric.MISSING)
+                        ?.sampleCount.toLocaleString('en-US') +
                         (timeFilterObject && Object.keys(timeFilterObject).length > 0
-                          ? ` (${(data!.metadata!.filter((sample) => !sample.Has_sequences).length).toLocaleString('en-US')})`
+                          ? ` (${hasSequenceUnfiltered.find((count) => count.status === CountMetric.MISSING)?.sampleCount.toLocaleString('en-US')})`
                           : '')}
                     </Typography>
                     <DrilldownButton
@@ -189,7 +193,7 @@ function SampleSummary(props: SampleSummaryProps) {
                   </>
                 ) : (
                   <Tooltip
-                    title="Has_sequences is not a project field, so this count is not known"
+                    title={`${HAS_SEQUENCES} is not a project field, so this count is not known`}
                     placement="top"
                   >
                     <Typography variant="h2" paddingBottom={1} color="primary">

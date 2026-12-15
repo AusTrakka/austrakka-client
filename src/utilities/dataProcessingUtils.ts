@@ -1,5 +1,11 @@
 import { CustomFilterOperators } from '../components/DataFilters/fieldTypeOperators';
+import { HAS_SEQUENCES } from '../constants/metadataConsts';
 import type { Sample } from '../types/sample.interface';
+
+export enum CountMetric {
+  MISSING = 'Missing',
+  PRESENT = 'Present',
+}
 
 export function isNullOrEmpty(value: any) {
   // null, undefined, empty; but not false or 0
@@ -57,8 +63,8 @@ export function aggregateArrayObjects(
 export function countPresentOrMissing(property: string, array: Array<any>) {
   if (!array || !Array.isArray(array)) {
     return [
-      { status: 'Present', sampleCount: 0 },
-      { status: 'Missing', sampleCount: 0 },
+      { status: CountMetric.PRESENT, sampleCount: 0 },
+      { status: CountMetric.MISSING, sampleCount: 0 },
     ];
   }
 
@@ -74,22 +80,26 @@ export function countPresentOrMissing(property: string, array: Array<any>) {
   });
 
   return [
-    { status: 'Present', sampleCount: presentCount },
-    { status: 'Missing', sampleCount: array.length - presentCount },
+    { status: CountMetric.PRESENT, sampleCount: presentCount },
+    { status: CountMetric.MISSING, sampleCount: array.length - presentCount },
   ];
+}
+
+export function hasSequence(sample: Sample): boolean {
+  return String(sample?.[HAS_SEQUENCES]).toLowerCase() === 'true';
 }
 
 export function countHasSequence(data: Sample[]) {
   let trueCount = 0;
   data.forEach((item) => {
-    if (String(item?.Has_sequences).toLowerCase() === 'true') {
+    if (hasSequence(item)) {
       trueCount += 1;
     }
   });
 
   return [
-    { status: 'Present', sampleCount: trueCount },
-    { status: 'Missing', sampleCount: data.length - trueCount },
+    { status: CountMetric.PRESENT, sampleCount: trueCount },
+    { status: CountMetric.MISSING, sampleCount: data.length - trueCount },
   ];
 }
 
