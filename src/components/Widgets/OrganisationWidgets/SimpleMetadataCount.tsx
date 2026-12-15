@@ -11,17 +11,15 @@ import { selectOrgMetadata } from '../../../app/orgMetadataSlice';
 import { selectProjectMetadata } from '../../../app/projectMetadataSlice';
 import { type RootState, useAppSelector } from '../../../app/store';
 import { Theme } from '../../../assets/themes/theme';
+import { HAS_SEQUENCES } from '../../../constants/metadataConsts';
 import MetadataLoadingState, { hasCompleteData } from '../../../constants/metadataLoadingState';
 import { type GenericMetadataWidgetProps, WidgetType } from '../../../types/widget.props';
-import { countHasSequence, countPresentOrMissing } from '../../../utilities/dataProcessingUtils';
+import {
+  CountMetric,
+  countHasSequence,
+  countPresentOrMissing,
+} from '../../../utilities/dataProcessingUtils';
 import { updateTabUrlWithSearch } from '../../../utilities/navigationUtils';
-
-const HAS_SEQ_FIELD = 'Has_sequences';
-
-export enum CountMetric {
-  MISSING = 'Missing',
-  PRESENT = 'Present',
-}
 
 interface SimpleCountProps extends GenericMetadataWidgetProps {
   field: string;
@@ -76,7 +74,7 @@ export default function SimpleMetadataCount(props: SimpleCountProps) {
   }, [data, widgetType, field]);
 
   const [{ sampleCount: presentCount }, { sampleCount: missingCount }] =
-    field === HAS_SEQ_FIELD
+    field === HAS_SEQUENCES
       ? countHasSequence(filteredData)
       : countPresentOrMissing(field, filteredData);
 
@@ -94,7 +92,7 @@ export default function SimpleMetadataCount(props: SimpleCountProps) {
 
   // Metadata value drilldown
   const handleClick = (field: string) => {
-    const isHasSeq = field === HAS_SEQ_FIELD;
+    const isHasSeq = field === HAS_SEQUENCES;
     const value = isHasSeq
       ? countMetric === CountMetric.PRESENT
       : countMetric === CountMetric.MISSING;

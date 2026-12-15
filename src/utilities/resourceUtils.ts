@@ -1,5 +1,6 @@
 import RecordTypes from '../constants/record-type.enum';
 import type {
+  Announcement,
   CreateMsg,
   DerivedLog,
   FeedbackPost,
@@ -14,7 +15,6 @@ import type {
   ProjectOrganisationsPatch,
   ProjectPut,
   ProjectSummary,
-  ProjectView,
   Role,
   Tree,
   TreeVersion,
@@ -34,15 +34,9 @@ import {
   callPost,
   callPostMultipart,
   callPUT,
-  callSimpleGET,
   downloadFile,
   previewFile,
 } from './api';
-
-// todo: consider defining the root paths (e.g /api/Projects)
-//  as variables to shorten the code in this file and make refactor more flexible
-
-// todo: should we also consider grouping methods under namespace objects? feels a bit messy in here
 
 // Definition of endpoints
 
@@ -132,14 +126,13 @@ export const getProformaProjects = (
 export const getProjectFields = (projectAbbrev: string, token: string) =>
   callGET(`/api/Projects/${projectAbbrev}/project-field-list`, token);
 
-export const getProjectView = (
+export const getProjectViewData = (
   projectAbbrev: string,
   token: string,
-): Promise<ResponseObject<ProjectView>> =>
-  callGET(`/api/Projects/${projectAbbrev}/project-views`, token);
-
-export const getProjectViewData = (projectAbbrev: string, token: string): Promise<Response> =>
-  callSimpleGET(`/api/Projects/${projectAbbrev}/download-project-view?datasetViewId`, token);
+): Promise<ResponseObject<Sample[]>> =>
+  callGET(`/api/Projects/${projectAbbrev}/download-project-view`, token) as Promise<
+    ResponseObject<Sample[]>
+  >;
 
 // Project dashboards endpoints
 export const getProjectDashboard = (projectAbbrev: string, token: string) =>
@@ -575,3 +568,11 @@ export const removeProjectOrganisations = async (
   token: string,
 ): Promise<ResponseObject> =>
   await callPATCH(`${projectRoot}/${identifier}/Organisations/Remove`, token, data);
+
+// Announcement Endpoints
+const announcementRoot = '/api/Announcement';
+
+export const createAnnouncement = async (
+  data: Announcement,
+  token: string,
+): Promise<ResponseObject> => await callPost(`${announcementRoot}`, token, data);
