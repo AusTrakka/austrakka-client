@@ -1,11 +1,6 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { FieldTypes } from '../constants/fieldTypes';
-import {
-  DATE_CREATED,
-  DATE_UPDATED,
-  HAS_SEQUENCES,
-  SAMPLE_ID_FIELD,
-} from '../constants/metadataConsts';
+import { DATE_CREATED, DATE_UPDATED, SAMPLE_ID_FIELD } from '../constants/metadataConsts';
 import MetadataLoadingState from '../constants/metadataLoadingState';
 import RecordTypes from '../constants/record-type.enum';
 import type { MetaDataColumn } from '../types/dtos';
@@ -19,9 +14,7 @@ import { listenerMiddleware } from './listenerMiddleware';
 import {
   compareDatesDesc,
   getEmptyStringColumns,
-  normaliseHasSequencesTrueBoolWithString,
   replaceDateStrings,
-  replaceHasSequencesNullsWithFalse,
   replaceIntStrings,
   replaceNullsWithEmpty,
 } from './metadataSliceUtils';
@@ -375,10 +368,6 @@ export const orgMetadataSlice = createSlice({
       const fields = state.data[orgAbbrev].fields!;
       const fieldNames = fields.map((f) => f.columnName);
 
-      if (fieldNames.includes(HAS_SEQUENCES)) {
-        replaceHasSequencesNullsWithFalse(data);
-        normaliseHasSequencesTrueBoolWithString(data);
-      }
       replaceNullsWithEmpty(data);
 
       state.data[orgAbbrev].emptyColumns = getEmptyStringColumns(data, fieldNames);

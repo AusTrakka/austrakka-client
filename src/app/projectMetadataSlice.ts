@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { MapSupportInfo } from '../components/Maps/mapMeta';
 import { MergeAlgorithm } from '../constants/mergeAlgorithm';
-import { HAS_SEQUENCES, SAMPLE_ID_FIELD } from '../constants/metadataConsts';
+import { SAMPLE_ID_FIELD } from '../constants/metadataConsts';
 import MetadataLoadingState from '../constants/metadataLoadingState';
 import type { DataSetEntry, ProjectField, ProjectViewField } from '../types/dtos';
 import type { ResponseObject } from '../types/responseObject.interface';
@@ -20,9 +20,7 @@ import {
   calculateViewFieldNames,
   getEmptyStringColumns,
   insertUnpopulatedOverrideFields,
-  normaliseHasSequencesTrueBoolWithString,
   replaceDateStrings,
-  replaceHasSequencesNullsWithFalse,
   replaceIntStrings,
   replaceNullsWithEmpty,
 } from './metadataSliceUtils';
@@ -39,7 +37,7 @@ export interface ProjectMetadataState {
   // columnName is likely always identical to fieldName. Might need to collapse.
   fields: ProjectViewField[] | null;
   fieldUniqueValues: Record<string, string[] | null> | null;
-  view: DataSetEntry | null;
+  view: ProjectView | null;
   metadata: Sample[] | null;
   emptyColumns: string[];
   errorMessage: string | null;
@@ -64,6 +62,11 @@ const projectMetadataInitialStateCreator = (projectAbbrev: string): ProjectMetad
   watermarkTrees: false,
 });
 
+interface ProjectView {
+  fields: string[];
+  viewFields: string[];
+}
+
 interface ProjectMetadataSliceState {
   data: { [projectAbbrev: string]: ProjectMetadataState };
   token: string | null; // must be provided by calling component along with each fetch request
@@ -87,7 +90,7 @@ interface FetchProjectInfoParams {
 interface FetchProjectInfoResponse {
   mergeAlgorithm: string;
   fields: ProjectField[];
-  view: DataSetEntry;
+  view: ProjectView;
   watermarkTrees: boolean;
 }
 
@@ -130,7 +133,7 @@ const getProjectLatestActivityTime = createAsyncThunk(
   },
 );
 
-// Fetch project fields and views
+// Fetch project fields and datasets, and calculate the project view
 const fetchProjectInfo = createAsyncThunk(
   'projectMetadata/fetchProjectInfo',
   async (
@@ -145,11 +148,11 @@ const fetchProjectInfo = createAsyncThunk(
       return rejectWithValue(fieldsResponse.error);
     }
 
-    const viewsResponse = (await getDatasets(projectAbbrev, token!)) as ResponseObject<
+    const datasetResponse = (await getDatasets(projectAbbrev, token!)) as ResponseObject<
       DataSetEntry[]
     >;
-    if (viewsResponse.status !== 'Success') {
-      return rejectWithValue(viewsResponse.error);
+    if (datasetResponse.status !== 'Success') {
+      return rejectWithValue(datasetResponse.error);
     }
 
     const projectSettingsResponse = await getProjectDetails(projectAbbrev, token!);
@@ -158,13 +161,8 @@ const fetchProjectInfo = createAsyncThunk(
     }
 
     const projectFields = fieldsResponse.data as ProjectField[];
-    const view =
-      viewsResponse.data !== undefined && viewsResponse.data.length > 0
-        ? viewsResponse.data[0]
-        : ({
-            viewFields: projectFields.map((x) => x.fieldName),
-            fields: projectFields.map((x) => x.fieldName),
-          } as DataSetEntry);
+    const view: ProjectView = { fields: projectFields.map((x) => x.fieldName), viewFields: [] };
+
     return fulfillWithValue<FetchProjectInfoResponse>({
       mergeAlgorithm: projectSettingsResponse.data!.mergeAlgorithm,
       fields: projectFields,
@@ -402,6 +400,7 @@ export const projectMetadataSlice = createSlice({
       });
       state.data[projectAbbrev].projectFields = fields;
 
+      // Calculate the project view based on the project fields, their source, and merge algorithm
       const viewFieldMap: Record<string, string[]> = {};
       fields.forEach((field) => {
         viewFieldMap[field.fieldName] = calculateViewFieldNames(
@@ -447,10 +446,6 @@ export const projectMetadataSlice = createSlice({
       const { data } = action.payload as FetchDataViewResponse;
       const { viewFields } = state.data[projectAbbrev].view!;
 
-      if (viewFields.includes(HAS_SEQUENCES)) {
-        replaceHasSequencesNullsWithFalse(data);
-        normaliseHasSequencesTrueBoolWithString(data);
-      }
       replaceNullsWithEmpty(data);
 
       if (state.data[projectAbbrev].mergeAlgorithm === MergeAlgorithm.OVERRIDE) {

@@ -15,6 +15,7 @@ import { selectOrgMetadata } from '../../../../app/orgMetadataSlice';
 import { selectProjectMetadata } from '../../../../app/projectMetadataSlice';
 import { type RootState, useAppSelector } from '../../../../app/store';
 import { Theme } from '../../../../assets/themes/theme';
+import { SHARED_GROUPS_FIELD } from '../../../../constants/metadataConsts';
 import MetadataLoadingState, { hasCompleteData } from '../../../../constants/metadataLoadingState';
 import type { Sample } from '../../../../types/sample.interface';
 import { type GenericMetadataWidgetProps, WidgetType } from '../../../../types/widget.props';
@@ -28,7 +29,6 @@ interface MetadataCountWidgetProps extends GenericMetadataWidgetProps {
   title?: string;
 }
 
-const SHARED_GROUPS_FIELD = 'Projects';
 const UNSHARED_VALUE = 'Not shared'; // label for samples with no value for the category field
 
 const CHART_COLORS = {
