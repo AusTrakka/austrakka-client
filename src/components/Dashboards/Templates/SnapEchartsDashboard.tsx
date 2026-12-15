@@ -14,7 +14,7 @@ function SnapDashboard(props: ProjectDashboardTemplateProps) {
   return (
     <Box sx={{ flexGrow: 1 }}>
       <Grid container sx={{ alignItems: 'flex-start' }} spacing={2}>
-        <Grid container sx={{ alignItems: 'flex-start' }} spacing={2} size={{ md: 12 }}>
+        <Grid container spacing={2} size={{ md: 12 }}>
           {' '}
           {/* big left column */}
           <Grid size={12}>
@@ -42,7 +42,7 @@ function SnapDashboard(props: ProjectDashboardTemplateProps) {
               </CardContent>
             </Card>
           </Grid>
-          <Grid size={{ lg: 7, md: 7, sm: 12 }}>
+          <Grid size={{ sm: 12, md: 7 }}>
             <Card sx={tallCardStyle}>
               <CardContent>
                 <MetadataCountsEcharts
@@ -52,13 +52,13 @@ function SnapDashboard(props: ProjectDashboardTemplateProps) {
                   timeFilterObject={timeFilterObject}
                   field="Date_coll"
                   title="Metadata counts"
-                  categoryField="Country"
+                  categoryField="Organisation"
                 />
               </CardContent>
             </Card>
           </Grid>
-          <Grid container size={{ lg: 5, md: 5, sm: 12 }}>
-            <Card sx={tallCardStyle}>
+          <Grid container size={{ sm: 12, md: 5 }}>
+            <Card sx={{ ...tallCardStyle, height: '100%' }}>
               <CardContent>
                 <MetadataValuePieEchart
                   widgetType={WidgetType.Project}
@@ -72,7 +72,7 @@ function SnapDashboard(props: ProjectDashboardTemplateProps) {
               </CardContent>
             </Card>
           </Grid>
-          <Grid container size={{ lg: 6, md: 6, sm: 12 }}>
+          <Grid container size={{ sm: 12, md: 6 }}>
             <Card sx={tallCardStyle}>
               <CardContent>
                 <MetadataValuePieEchart
@@ -87,7 +87,7 @@ function SnapDashboard(props: ProjectDashboardTemplateProps) {
               </CardContent>
             </Card>
           </Grid>
-          <Grid container size={{ lg: 6, md: 6, sm: 12 }}>
+          <Grid container size={{ sm: 12, md: 6 }}>
             <Card sx={tallCardStyle}>
               <CardContent>
                 <MetadataValuePieEchart
@@ -102,7 +102,7 @@ function SnapDashboard(props: ProjectDashboardTemplateProps) {
               </CardContent>
             </Card>
           </Grid>
-          <Grid container size={{ lg: 6, md: 6, sm: 12 }}>
+          <Grid container size={{ sm: 12, md: 6 }}>
             <Card sx={tallCardStyle}>
               <CardContent>
                 <MetadataValuePieEchart
