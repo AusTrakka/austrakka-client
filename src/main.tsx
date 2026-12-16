@@ -2,18 +2,18 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import { Button, GlobalStyles, StyledEngineProvider } from '@mui/material';
+import { init } from '@plausible-analytics/tracker';
 import { closeSnackbar, SnackbarProvider } from 'notistack';
 import { Provider } from 'react-redux';
 import App from './App';
 import store from './app/store';
 import TabeeReceiver from './app/TabeeReceiver';
 import { globalStyles } from './assets/themes/theme';
-import { init } from '@plausible-analytics/tracker'
 
 // Plausible analytics
 init({
-  domain: 'scout.trakka.org'
-})
+  domain: 'scout.trakka.org',
+});
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   // <React.StrictMode>
