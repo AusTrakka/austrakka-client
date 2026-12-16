@@ -8,6 +8,12 @@ import App from './App';
 import store from './app/store';
 import TabeeReceiver from './app/TabeeReceiver';
 import { globalStyles } from './assets/themes/theme';
+import { init } from '@plausible-analytics/tracker'
+
+// Plausible analytics
+init({
+  domain: 'scout.trakka.org'
+})
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   // <React.StrictMode>
