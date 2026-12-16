@@ -1,4 +1,5 @@
 import type { MergeAlgorithm } from '../../constants/mergeAlgorithm';
+import { SAMPLE_ID_FIELD } from '../../constants/metadataConsts';
 import type { Project, ProjectField, ProjectPut } from '../../types/dtos';
 
 export type ProjectDraft = ProjectPut & { isActive: boolean };
@@ -34,8 +35,6 @@ export function toProjectPut(project: Project): ProjectPut {
   };
 }
 
-export const SEQ_ID_FIELD = 'Seq_ID';
-
 export const sourceLabels: Record<RowSource, string> = {
   dataset: 'Project',
   sampleflat: 'Organisation',
@@ -58,7 +57,7 @@ export function toConfiguredField(field: ProjectField): ConfiguredField {
   return {
     id: String(field.projectFieldId),
     fieldName: field.fieldName,
-    source: field.fieldName === SEQ_ID_FIELD ? 'both' : sourceFromApi[field.fieldSource],
+    source: field.fieldName === SAMPLE_ID_FIELD ? 'both' : sourceFromApi[field.fieldSource],
     hidden: field.hidden,
   };
 }

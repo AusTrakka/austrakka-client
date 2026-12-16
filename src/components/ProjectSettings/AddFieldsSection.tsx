@@ -25,11 +25,11 @@ import { ResponseType } from '../../constants/responseType';
 import type { MetaDataColumn } from '../../types/dtos';
 import type { ResponseObject } from '../../types/responseObject.interface';
 import { getFieldsV2 } from '../../utilities/resourceUtils';
+import { TwoOptionToggle } from '../Common/TwoOptionSlider';
 import { FIELD_TYPE_COLOURS, type FieldType } from '../Fields/fieldsMeta';
 import SearchInput from '../TableComponents/SearchInput';
 import sortIcon from '../TableComponents/SortIcon';
 import type { FieldSourceType } from './projectMeta';
-import { TwoOptionToggle } from './TwoOptionSlider';
 
 interface AddFieldsDialogProps {
   open: boolean;

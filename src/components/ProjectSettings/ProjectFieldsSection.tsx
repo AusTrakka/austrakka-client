@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApi } from '../../app/ApiContext';
 import { Theme } from '../../assets/themes/theme';
 import LoadingState from '../../constants/loadingState';
+import { SAMPLE_ID_FIELD } from '../../constants/metadataConsts';
 import { ResponseType } from '../../constants/responseType';
 import type { ProjectField, ProjectFieldPatch, ProjectFieldPost } from '../../types/dtos';
 import type { ResponseObject } from '../../types/responseObject.interface';
@@ -24,21 +25,20 @@ import {
   getProjectFields,
   updateProjectFields,
 } from '../../utilities/resourceUtils';
+import { TwoOptionToggle } from '../Common/TwoOptionSlider';
 import sortIcon from '../TableComponents/SortIcon';
 import EditButtons from '../Users/EditButtons';
 import AddFieldsDialog from './AddFieldsSection';
-import ColumnHeaderInfo from './ColumnaHeaderInfo';
+import ColumnHeaderInfo from './ColumnHeaderInfo';
 import {
   type ConfiguredField,
   type FieldSourceType,
   fieldHelpers,
   readableNames,
-  SEQ_ID_FIELD,
   sourceApiNames,
   sourceLabels,
   toConfiguredField,
 } from './projectMeta';
-import { TwoOptionToggle } from './TwoOptionSlider';
 
 interface ProjectFieldSectionProps {
   projectAbbrev: string | undefined;
@@ -212,7 +212,7 @@ export default function ProjectFieldSection(props: ProjectFieldSectionProps) {
 
   const showBody = (row: ConfiguredField) => {
     const EyeIcon = row.hidden ? VisibilityOffOutlined : VisibilityOutlined;
-    const color = row.hidden ? Theme.SecondaryOrange : Theme.PrimaryGrey500;
+    const color = row.hidden ? Theme.SecondaryOrange : Theme.SecondaryLightGreen;
     const action = row.hidden ? 'show' : 'hide';
     const state = row.hidden ? 'Hidden' : 'Shown';
 
@@ -239,7 +239,7 @@ export default function ProjectFieldSection(props: ProjectFieldSectionProps) {
   };
 
   const actionsBody = (row: ConfiguredField) =>
-    isEditing && row.fieldName !== SEQ_ID_FIELD ? (
+    isEditing && row.fieldName !== SAMPLE_ID_FIELD ? (
       <Box sx={{ display: 'grid', placeItems: 'center', width: '100%' }}>
         <Tooltip title="Remove field" arrow placement="top">
           <IconButton
