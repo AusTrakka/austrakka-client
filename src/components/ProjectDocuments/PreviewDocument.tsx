@@ -240,6 +240,7 @@ function DocumentPreview() {
               title="document preview"
               src={previewBlob}
               style={{ flex: 1, border: 'none' }}
+              sandbox="allow-scripts"
             />
           );
         })()}
