@@ -26,6 +26,7 @@ import { hasPermissionV2ByScope } from '../../utilities/privCheck';
 import { getAvailableProjectDashboards, getOrganisations } from '../../utilities/resourceUtils';
 import BasicPropertiesSection from './BasicPropertiesSection';
 import ParticipatingOrgsSection from './ParticipatingOrgsSection';
+import ProjectFieldSection from './ProjectFieldsSection';
 import { useProjectDetails } from './useProjectDetails';
 
 function ProjectSettingsOverview() {
@@ -232,6 +233,11 @@ function ProjectSettingsOverview() {
           organisations={organisations}
           dashboards={dashboards}
           editable={isEditor}
+        />
+        <ProjectFieldSection
+          projectAbbrev={projectAbbrev}
+          editable={isEditor}
+          onSaveResult={handleChangesSaved}
         />
         <ParticipatingOrgsSection
           projectAbbrev={projectAbbrev}

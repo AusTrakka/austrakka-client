@@ -35,7 +35,7 @@ const FIELD_HELPERS: Record<string, FieldHelper> = {
     ),
   },
   label: {
-    title: 'Project Categorization',
+    title: 'Project Categorisation',
     description: (
       <Typography variant="body2">
         A user-facing tag to categorise this project. Users can use this label to filter projects on

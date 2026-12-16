@@ -14,6 +14,7 @@ import { Theme } from '../../assets/themes/theme';
 import { MergeAlgorithm } from '../../constants/mergeAlgorithm';
 import ProjectStatus from '../../constants/projectStatus';
 import { CharCountedTextField } from '../Common/SettingsPage/CharCountTextField';
+import { TwoOptionToggle } from '../Common/TwoOptionSlider';
 import type { ProjectDraft } from './projectMeta';
 
 const NAME_MAX_LENGTH = 50;
@@ -37,12 +38,15 @@ export const EditableFieldInput = ({
   switch (field) {
     case 'mergeAlgorithm':
       return (
-        <FormControl fullWidth size="small" variant="filled" hiddenLabel>
-          <Select value={value ?? ''} onChange={(e) => onChange(e.target.value)} displayEmpty>
-            <MenuItem value={MergeAlgorithm.OVERRIDE}>Override</MenuItem>
-            <MenuItem value={MergeAlgorithm.SHOW_ALL}>Show all</MenuItem>
-          </Select>
-        </FormControl>
+        <TwoOptionToggle
+          ariaLabel="Merge algorithm"
+          options={[
+            { value: MergeAlgorithm.OVERRIDE, label: 'Override' },
+            { value: MergeAlgorithm.SHOW_ALL, label: 'Show all' },
+          ]}
+          value={value}
+          onChange={onChange}
+        />
       );
     case 'requestingOrg':
       return (

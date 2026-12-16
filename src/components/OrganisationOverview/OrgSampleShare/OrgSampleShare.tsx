@@ -26,6 +26,7 @@ import LoadingState from '../../../constants/loadingState';
 import RecordTypes from '../../../constants/record-type.enum';
 import { ResponseType } from '../../../constants/responseType';
 import { ScopeDefinitions } from '../../../constants/scopes';
+import type { ProjectField } from '../../../types/dtos';
 import type { ResponseObject } from '../../../types/responseObject.interface';
 import type { Sample } from '../../../types/sample.interface';
 import { hasPermissionV2ByScope } from '../../../utilities/privCheck';
@@ -57,7 +58,7 @@ function OrgSampleShare(props: OrgSampleShareProps) {
   const [selectableProjects, setSelectableProjects] = useState<string[]>([]);
   const [_selectableOrgGroups, _setSelectableOrgGroups] = useState<string[]>([]);
   const [canViewDestinationFields, setCanViewDestinationFields] = useState<boolean>(true);
-  const [previewFields, setPreviewFields] = useState<any[]>([]);
+  const [previewFields, setPreviewFields] = useState<ProjectField[]>([]);
   const [previewLoading, setPreviewLoading] = useState<boolean>(false);
   const [previewError, setPreviewError] = useState<boolean>(false);
   const [status, setStatus] = useState<LoadingState>(LoadingState.IDLE);
@@ -102,7 +103,7 @@ function OrgSampleShare(props: OrgSampleShareProps) {
         // If destination is a project, get project fields
         const fieldsResp = await getProjectFields(destAbbrev, token);
         if (fieldsResp.status === ResponseType.Success) {
-          setPreviewFields(fieldsResp.data);
+          setPreviewFields(fieldsResp.data ?? []);
           setPreviewError(false);
           setPreviewLoading(false);
         } else {
