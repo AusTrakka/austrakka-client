@@ -3,9 +3,11 @@ import { Theme } from '../assets/themes/theme';
 import {
   allColorSchemes,
   discreteColorSchemes,
+  fallbackCandidateColours,
   rangeColorSchemes,
   valueMappedColorSchemes,
 } from '../constants/schemes';
+import type { ProjectFieldColours, ProjectViewField } from '../types/dtos';
 import type { Legend } from '../types/phylocanvas.interface';
 import { isNullOrEmpty } from './dataProcessingUtils';
 
@@ -68,32 +70,41 @@ export function createColourMapping(uniqueValues: string[], colorScheme: string)
 export function resolveColourMap(
   fieldValues: string[],
   schemeName: string,
-  colorMapping?: Record<string, string>,
+  overrides: Record<string, string> = {},
+  slotValues: string[] = [], // all valid values in stable order; fieldValues are appended if missing
 ): Record<string, string> {
-  if (colorMapping) {
-    return Object.fromEntries(
-      fieldValues.map((v) => [
-        v,
-        isNullOrEmpty(v)
-          ? NULL_COLOUR
-          : (colorMapping[v] ?? `hsl(${Math.floor(Math.random() * 360)}, 70%, 70%)`),
-      ]),
-    );
-  }
-
   const scheme = discreteColorSchemes[schemeName] ?? allColorSchemes[schemeName];
+  if (!scheme) throw new Error(`Color scheme ${schemeName} not found`);
+
+  const nullColour = overrides[''] ?? NULL_COLOUR;
+
+  // Colour every known value so each keeps a fixed position. Null/empty never take a slot.
+  const slots = [...new Set([...slotValues, ...fieldValues])].filter((v) => !isNullOrEmpty(v));
+
+  let base: Record<string, string>;
   if (valueMappedColorSchemes.has(schemeName)) {
-    return Object.fromEntries(
-      fieldValues.map((v) => [
-        v,
-        isNullOrEmpty(v) ? NULL_COLOUR : (scheme as d3.ScaleOrdinal<string, string>)(v),
-      ]),
+    base = Object.fromEntries(
+      slots.map((v) => [v, (scheme as d3.ScaleOrdinal<string, string>)(v)]),
     );
+  } else if (rangeColorSchemes[schemeName]) {
+    base = getPaletteForRangeColorScheme(schemeName, slots);
+  } else {
+    base = getPaletteForDiscreteColorScheme(schemeName, slots);
   }
 
-  const scale = discreteColorSchemes[schemeName];
-  scale.domain(fieldValues);
-  return Object.fromEntries(fieldValues.map((v) => [v, isNullOrEmpty(v) ? NULL_COLOUR : scale(v)]));
+  // Avoid collisions with overrides and null colour
+  const hasOverrides = Object.keys(overrides).length > 0;
+  if (hasOverrides && !valueMappedColorSchemes.has(schemeName)) {
+    base = avoidCollisions(slots, base, overrides, nullColour, schemeName);
+  }
+
+  const colourFor = (value: string): string => {
+    if (isNullOrEmpty(value)) return nullColour;
+    if (Object.hasOwn(overrides, value)) return overrides[value];
+    return base[value];
+  };
+
+  return Object.fromEntries(fieldValues.map((v) => [v, colourFor(v)]));
 }
 
 export function getColorArrayFromScheme(schemeName: string, count: number): string[] {
@@ -164,3 +175,10 @@ export function normaliseHex(input: string): string | null {
   }
   return `#${hex}`;
 }
+
+export const tint = (colour: string, percent = 15) =>
+  `color-mix(in srgb, ${colour} ${percent}%, white)`;
+
+// Checks if two colours are the same
+export const sameColour = (colourA?: string | null, colourB?: string | null) =>
+  (colourA ?? null)?.toLowerCase() === (colourB ?? null)?.toLowerCase();
