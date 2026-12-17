@@ -190,13 +190,12 @@ const fetchProjectInfo = createAsyncThunk(
 const fetchColourScheme = createAsyncThunk(
   'projectMetadata/fetchColourScheme',
   async (
-    params: { projectAbbrev: string; token: string },
-    { rejectWithValue },
+    params: { projectAbbrev: string; token?: string },
+    { rejectWithValue, getState },
   ): Promise<{ colourScheme: ProjectFieldColours[] } | unknown> => {
-    const response = await getProjectColourScheme(params.projectAbbrev, params.token);
-    if (response.status !== 'Success') {
-      return rejectWithValue(response.message ?? response.error);
-    }
+    const token = params.token ?? (getState() as RootState).projectMetadataState.token;
+    const response = await getProjectColourScheme(params.projectAbbrev, token!);
+    if (response.status !== 'Success') return rejectWithValue(response.message ?? response.error);
     return { colourScheme: response.data?.projectFieldColours ?? [] };
   },
 );
@@ -306,6 +305,11 @@ listenerMiddleware.startListening({
   effect: (action, listenerApi) => {
     const { projectAbbrev } = (action as any).meta.arg;
     listenerApi.dispatch(fetchDataView({ projectAbbrev }));
+    // Fetch the colour scheme if the project uses a custom colour scheme
+    const entry = (listenerApi.getState() as RootState).projectMetadataState.data[projectAbbrev];
+    if (entry?.useCustomColourScheme) {
+      listenerApi.dispatch(fetchColourScheme({ projectAbbrev }));
+    }
   },
 });
 
