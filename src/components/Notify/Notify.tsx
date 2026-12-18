@@ -83,9 +83,9 @@ function Notify() {
   const [body, setBody] = useState<string>('');
 
   const [recipientMode, setRecipientMode] = useState<RecipientTypes>(RecipientTypes.User);
-  const [pendingUser, setPendingUser] = useState<UserList | null>(null);
-  const [pendingOrg, setPendingOrg] = useState<Organisation | null>(null);
-  const [pendingProject, setPendingProject] = useState<Project | null>(null);
+  const [pendingUsers, setPendingUsers] = useState<UserList[]>([]);
+  const [pendingOrgs, setPendingOrgs] = useState<Organisation[]>([]);
+  const [pendingProjects, setPendingProjects] = useState<Project[]>([]);
 
   const [examinedRecipient, setExaminedRecipient] = useState<Recipient | null>(null);
 
@@ -97,9 +97,9 @@ function Notify() {
   const isSystemMode = recipientMode === RecipientTypes.System;
 
   const hasPendingSelection =
-    (recipientMode === RecipientTypes.User && !!pendingUser) ||
-    (recipientMode === RecipientTypes.Organisation && !!pendingOrg) ||
-    (recipientMode === RecipientTypes.Project && !!pendingProject);
+    (recipientMode === RecipientTypes.User && pendingUsers.length > 0) ||
+    (recipientMode === RecipientTypes.Organisation && pendingOrgs.length > 0) ||
+    (recipientMode === RecipientTypes.Project && pendingProjects.length > 0);
 
   const enableAddButton = !isSystemMode && hasPendingSelection && !isLoading;
   const hasRecipients = isSystemMode ? users.length > 0 : recipients.length > 0;
@@ -230,41 +230,43 @@ function Notify() {
     void loadAll();
   }, [token, tokenLoading, enqueueSnackbar]);
 
-  const handleAddRecipient = async (recipient: Recipient) => {
+  const handleAddRecipients = async (newRecipients: Recipient[]) => {
     try {
       setIsLoading(true);
+      const recipientsToAdd: Recipient[] = [];
 
-      if (recipient.type === RecipientTypes.Organisation) {
-        const res = await getOrganisationMembers(recipient.identifier);
-        if (!res) {
-          enqueueSnackbar('Failed to retrieve organisation members', {
-            variant: 'error',
-            autoHideDuration: messageDuration,
-          });
-          return;
+      for (const recipient of newRecipients) {
+        if (recipient.type === RecipientTypes.Organisation) {
+          const res = await getOrganisationMembers(recipient.identifier);
+          if (!res) continue;
+          setOrgMembers((prev) => ({ ...prev, [recipient.identifier]: res }));
+          recipientsToAdd.push(recipient);
+        } else if (recipient.type === RecipientTypes.Project) {
+          const res = await getProjMembers(recipient.identifier);
+          if (!res) continue;
+          setProjectMembers((prev) => ({ ...prev, [recipient.identifier]: res }));
+          recipientsToAdd.push(recipient);
+        } else {
+          recipientsToAdd.push(recipient);
         }
-        setOrgMembers((prev) => ({ ...prev, [recipient.identifier]: res }));
-      } else if (recipient.type === RecipientTypes.Project) {
-        const res = await getProjMembers(recipient.identifier);
-        if (!res) {
-          enqueueSnackbar('Failed to retrieve project members', {
-            variant: 'error',
-            autoHideDuration: messageDuration,
-          });
-          return;
-        }
-        setProjectMembers((prev) => ({ ...prev, [recipient.identifier]: res }));
       }
 
-      setRecipients((current) =>
-        current.some((r) => r.type === recipient.type && r.identifier === recipient.identifier)
-          ? current
-          : [...current, recipient],
-      );
+      setRecipients((current) => {
+        const existing = new Set(current.map((r) => `${r.type}:${r.identifier}`));
+        return [
+          ...current,
+          ...recipientsToAdd.filter((r) => {
+            const key = `${r.type}:${r.identifier}`;
+            if (existing.has(key)) return false;
+            existing.add(key);
+            return true;
+          }),
+        ];
+      });
     } finally {
-      setPendingOrg(null);
-      setPendingUser(null);
-      setPendingProject(null);
+      setPendingOrgs([]);
+      setPendingUsers([]);
+      setPendingProjects([]);
       setIsLoading(false);
     }
   };
@@ -278,9 +280,9 @@ function Notify() {
 
   const handleRecipientModeChange = (nextMode: RecipientTypes) => {
     setRecipientMode(nextMode);
-    setPendingUser(null);
-    setPendingProject(null);
-    setPendingOrg(null);
+    setPendingUsers([]);
+    setPendingProjects([]);
+    setPendingOrgs([]);
     setExaminedRecipient(null);
 
     // Even if they don't affect system announcements, clearing this seems more intuitive
@@ -443,7 +445,7 @@ function Notify() {
   };
 
   return (
-    <Box sx={{ maxWidth: 1100, margin: '0 auto', padding: 3 }}>
+    <Box sx={{ maxWidth: 1100, margin: '0 auto', paddingTop: 2 }}>
       <Typography variant="h4" color="primary" gutterBottom>
         Create Announcement
       </Typography>
@@ -477,6 +479,8 @@ function Notify() {
                 <MenuItem value={RecipientTypes.System}>System (all users)</MenuItem>
               </TextField>
               <Autocomplete
+                multiple
+                filterSelectedOptions
                 size="small"
                 sx={{
                   minWidth: 300,
@@ -494,8 +498,8 @@ function Notify() {
                     </Box>
                   );
                 }}
-                value={pendingUser}
-                onChange={(_, value) => setPendingUser(value)}
+                value={pendingUsers}
+                onChange={(_, value) => setPendingUsers(value)}
                 renderInput={(params) => (
                   <TextField
                     {...params}
@@ -505,6 +509,8 @@ function Notify() {
                 )}
               />
               <Autocomplete
+                multiple
+                filterSelectedOptions
                 size="small"
                 sx={{
                   minWidth: 300,
@@ -522,8 +528,8 @@ function Notify() {
                     </Box>
                   );
                 }}
-                value={pendingProject}
-                onChange={(_, value) => setPendingProject(value)}
+                value={pendingProjects}
+                onChange={(_, value) => setPendingProjects(value)}
                 renderInput={(params) => (
                   <TextField
                     {...params}
@@ -533,6 +539,8 @@ function Notify() {
                 )}
               />
               <Autocomplete
+                multiple
+                filterSelectedOptions
                 size="small"
                 sx={{
                   minWidth: 300,
@@ -550,8 +558,8 @@ function Notify() {
                     </Box>
                   );
                 }}
-                value={pendingOrg}
-                onChange={(_, value) => setPendingOrg(value)}
+                value={pendingOrgs}
+                onChange={(_, value) => setPendingOrgs(value)}
                 renderInput={(params) => (
                   <TextField
                     {...params}
@@ -564,15 +572,15 @@ function Notify() {
                 <Button
                   variant="contained"
                   onClick={() => {
-                    let recipient: Recipient;
+                    let newRecipients: Recipient[];
                     if (recipientMode === RecipientTypes.User) {
-                      recipient = toUserRecipient(pendingUser!);
+                      newRecipients = pendingUsers.map(toUserRecipient);
                     } else if (recipientMode === RecipientTypes.Organisation) {
-                      recipient = toOrganisationRecipient(pendingOrg!);
+                      newRecipients = pendingOrgs.map(toOrganisationRecipient);
                     } else {
-                      recipient = toProjectRecipient(pendingProject!);
+                      newRecipients = pendingProjects.map(toProjectRecipient);
                     }
-                    void handleAddRecipient(recipient);
+                    void handleAddRecipients(newRecipients);
                   }}
                   disabled={!enableAddButton}
                 >
