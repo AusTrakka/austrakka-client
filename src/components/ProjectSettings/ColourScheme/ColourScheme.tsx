@@ -434,8 +434,8 @@ function ColourScheme(props: ColourSchemeProps) {
       </Box>
       <Typography variant="body2">
         When switched on, custom project colour schemes are applied in every project view by
-        default, including the project dashboard, plots, maps and trees. Only project admins can
-        turn this on or off.
+        default, including the project dashboard, plots and trees. Only project admins can turn this
+        on or off.
       </Typography>
 
       {schemeOn && selectedFieldScheme?.fieldName && (
