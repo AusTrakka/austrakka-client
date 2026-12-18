@@ -443,7 +443,7 @@ function Notify() {
   };
 
   return (
-    <Box sx={{ maxWidth: 1100, margin: '0 auto', padding: 3 }}>
+    <Box sx={{ maxWidth: 1100, margin: '0 auto'}}>
       <Typography variant="h4" color="primary" gutterBottom>
         Create Announcement
       </Typography>
