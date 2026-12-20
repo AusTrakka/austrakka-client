@@ -15,18 +15,21 @@ import { selectOrgMetadata } from '../../../../app/orgMetadataSlice';
 import { selectProjectMetadata } from '../../../../app/projectMetadataSlice';
 import { type RootState, useAppSelector } from '../../../../app/store';
 import { Theme } from '../../../../assets/themes/theme';
+import { useProjectColourData } from '../../../../components/ProjectSettings/useProjectColourMapping';
 import MetadataLoadingState, { hasCompleteData } from '../../../../constants/metadataLoadingState';
 import { columnStyleRules, styleRules } from '../../../../styles/metadataFieldStyles';
 import type { Sample } from '../../../../types/sample.interface';
 import { type GenericMetadataWidgetProps, WidgetType } from '../../../../types/widget.props';
-import { resolveColourMap } from '../../../../utilities/colourUtils';
+import { OTHER_COLOUR, resolveColourMap } from '../../../../utilities/colourUtils';
 import { filterExcluded, isNullOrEmpty } from '../../../../utilities/dataProcessingUtils';
 import { getWidgetExportName } from '../../../../utilities/fileUtils';
 import { updateTabUrlWithSearch } from '../../../../utilities/navigationUtils';
+import { getProjectFieldColours } from '../../../../utilities/projectColourUtils';
 import ChartInfoTooltip from './InfoToolTip';
 
 const UNKNOWN_VALUE_LABEL = 'unknown'; // label for samples with no value for the category field
 const BAR_THICKNESS = 30;
+const DEFAULT_COLOR_SCHEME = 'tableau10';
 
 interface MetadataValueBarEchartWidgetProps extends GenericMetadataWidgetProps {
   field: string;
@@ -69,6 +72,15 @@ function MetadataValueBarEchart(props: MetadataValueBarEchartWidgetProps) {
     [identifier, widgetType],
   );
   const data = useAppSelector(metadataSelector, shallowEqual);
+
+  const projectAbbrev = widgetType === WidgetType.Project ? identifier : undefined;
+  const projectColourData = useProjectColourData(projectAbbrev);
+
+  const fieldColours = useMemo(
+    () => getProjectFieldColours(projectColourData.scheme, projectColourData.viewFields, field),
+    [projectColourData.scheme, projectColourData.viewFields, field],
+  );
+
   const chartRef = useRef<HTMLDivElement>(null);
 
   const errorMessage = useMemo(() => {
@@ -113,16 +125,19 @@ function MetadataValueBarEchart(props: MetadataValueBarEchartWidgetProps) {
     return entries.map(([name, value]) => ({ name, value }));
   }, [filteredData, field, exclude, categoryLimit]);
 
-  const colorMap = useMemo(() => {
+  const colorMap = useMemo((): Record<string, string> => {
     if (errorMessage) return {};
     const values = barData.map((item) => item.name);
 
-    if (colorMapping) {
-      return resolveColourMap(values, 'tableau10', colorMapping);
-    }
-
-    return resolveColourMap(values, colorScheme ?? 'tableau10');
-  }, [barData, colorScheme, colorMapping, errorMessage]);
+    const baseMap = resolveColourMap(
+      values,
+      colorScheme ?? DEFAULT_COLOR_SCHEME,
+      fieldColours,
+      colorMapping,
+      true, // Always apply project scheme colors due to lack of ColourSchemeSelector
+    );
+    return { ...baseMap, Other: OTHER_COLOUR };
+  }, [barData, colorScheme, colorMapping, errorMessage, fieldColours]);
 
   const handleClick = useCallback(
     (params: ECElementEvent) => {
@@ -153,8 +168,11 @@ function MetadataValueBarEchart(props: MetadataValueBarEchartWidgetProps) {
     return () => chart.dispose();
   }, []);
 
+  const canRender =
+    !errorMessage && !infoMessage && projectColourData.ready && hasCompleteData(data?.loadingState);
+
   useEffect(() => {
-    if (!chartRef.current || errorMessage || infoMessage) return;
+    if (!chartRef.current || !canRender) return;
     const chart: ECharts = getInstanceByDom(chartRef.current) ?? init(chartRef.current);
     chart.off('click');
     chart.on('click', handleClick);
@@ -236,7 +254,7 @@ function MetadataValueBarEchart(props: MetadataValueBarEchartWidgetProps) {
       } satisfies EChartsOption,
       true,
     );
-  }, [barData, colorMap, errorMessage, infoMessage, handleClick, field, vertical]);
+  }, [barData, colorMap, handleClick, field, vertical, canRender]);
 
   useEffect(() => {
     if (!chartRef.current) return;
@@ -244,8 +262,6 @@ function MetadataValueBarEchart(props: MetadataValueBarEchartWidgetProps) {
     observer.observe(chartRef.current);
     return () => observer.disconnect();
   }, []);
-
-  const canRender = !errorMessage && !infoMessage && hasCompleteData(data?.loadingState);
 
   return (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -276,7 +292,9 @@ function MetadataValueBarEchart(props: MetadataValueBarEchartWidgetProps) {
 
       {infoMessage && <Alert severity="info">{infoMessage}</Alert>}
 
-      {!hasCompleteData(data?.loadingState) && !errorMessage && <div>Loading...</div>}
+      {(!hasCompleteData(data?.loadingState) || !projectColourData.ready) && !errorMessage && (
+        <div>Loading...</div>
+      )}
 
       {canRender && (
         <div ref={chartRef} style={{ width: '100%', height: '100%', minHeight: '280px' }} />

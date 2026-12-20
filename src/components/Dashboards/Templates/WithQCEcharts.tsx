@@ -49,13 +49,24 @@ function WithQC(props: ProjectDashboardTemplateProps) {
             <Card sx={cardStyle}>
               <CardContent>
                 <MetadataValuePieEchart
-                  field="QC"
+                  field="QC_20230101"
                   colorMapping={{
                     FAIL: Theme.SecondaryRed,
                     FLAG: Theme.SecondaryOrange,
-                    PASS: Theme.SecondaryMain,
+                    PASS: Theme.SecondaryLightGreen,
                     NA: Theme.SecondaryYellow,
                   }}
+                  widgetType={WidgetType.Project}
+                  identifier={projectAbbrev}
+                  filteredData={filteredData}
+                  timeFilterObject={timeFilterObject}
+                />
+              </CardContent>
+            </Card>
+            <Card sx={cardStyle}>
+              <CardContent>
+                <MetadataValuePieEchart
+                  field="Species_realistic"
                   widgetType={WidgetType.Project}
                   identifier={projectAbbrev}
                   filteredData={filteredData}

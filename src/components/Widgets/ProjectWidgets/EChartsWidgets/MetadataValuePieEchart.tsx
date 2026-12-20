@@ -16,6 +16,7 @@ import { selectOrgMetadata } from '../../../../app/orgMetadataSlice';
 import { selectProjectMetadata } from '../../../../app/projectMetadataSlice';
 import { type RootState, useAppSelector } from '../../../../app/store';
 import { Theme } from '../../../../assets/themes/theme';
+import { useProjectColourData } from '../../../../components/ProjectSettings/useProjectColourMapping';
 import MetadataLoadingState, { hasCompleteData } from '../../../../constants/metadataLoadingState';
 import { columnStyleRules, styleRules } from '../../../../styles/metadataFieldStyles';
 import { type GenericMetadataWidgetProps, WidgetType } from '../../../../types/widget.props';
@@ -23,9 +24,11 @@ import { OTHER_COLOUR, resolveColourMap } from '../../../../utilities/colourUtil
 import { topCategories } from '../../../../utilities/dataProcessingUtils';
 import { getWidgetExportName } from '../../../../utilities/fileUtils';
 import { updateTabUrlWithSearch } from '../../../../utilities/navigationUtils';
+import { getProjectFieldColours } from '../../../../utilities/projectColourUtils';
 import ChartInfoTooltip from './InfoToolTip';
 
 const UNKNOWN_VALUE_LABEL = 'unknown'; // label for samples with no value for the category field
+const DEFAULT_COLOR_SCHEME = 'tableau10';
 
 interface PieDataItem {
   name: string;
@@ -77,6 +80,15 @@ function MetadataValuePieEchart(props: MetadataValueEchartWidgetProps) {
     [identifier, widgetType],
   );
   const data = useAppSelector(metadataSelector, shallowEqual);
+
+  const projectAbbrev = widgetType === WidgetType.Project ? identifier : undefined;
+  const projectColourData = useProjectColourData(projectAbbrev);
+
+  const fieldColours = useMemo(
+    () => getProjectFieldColours(projectColourData.scheme, projectColourData.viewFields, field),
+    [projectColourData.scheme, projectColourData.viewFields, field],
+  );
+
   const chartRef = useRef<HTMLDivElement>(null);
 
   const errorMessage = useMemo(() => {
@@ -116,14 +128,16 @@ function MetadataValuePieEchart(props: MetadataValueEchartWidgetProps) {
 
   const colorMap = useMemo((): Record<string, string> => {
     if (errorMessage) return {};
-    const values = pieData.map((item) => item.name);
-
-    const baseMap = colorMapping
-      ? resolveColourMap(values, 'tableau10', colorMapping)
-      : resolveColourMap(values, colorScheme ?? 'tableau10');
-
+    const values = pieData.map((item) => item.name).filter((n) => n !== 'Other');
+    const baseMap = resolveColourMap(
+      values,
+      colorScheme ?? DEFAULT_COLOR_SCHEME,
+      fieldColours,
+      colorMapping,
+      true, // Always apply project scheme colors due to lack of ColourSchemeSelector
+    );
     return { ...baseMap, Other: OTHER_COLOUR };
-  }, [pieData, colorScheme, colorMapping, errorMessage]);
+  }, [pieData, colorScheme, colorMapping, errorMessage, fieldColours]);
 
   const handleClick = useCallback(
     (params: ECElementEvent) => {
@@ -165,8 +179,11 @@ function MetadataValuePieEchart(props: MetadataValueEchartWidgetProps) {
     return () => chart.dispose();
   }, []);
 
+  const canRender =
+    !errorMessage && !infoMessage && projectColourData.ready && hasCompleteData(data?.loadingState);
+
   useEffect(() => {
-    if (!chartRef.current || errorMessage || infoMessage) return;
+    if (!chartRef.current || !canRender) return;
     const chart: ECharts = getInstanceByDom(chartRef.current) ?? init(chartRef.current);
     chart.off('click');
     chart.on('click', handleClick);
@@ -242,7 +259,7 @@ function MetadataValuePieEchart(props: MetadataValueEchartWidgetProps) {
       } satisfies EChartsOption,
       true,
     );
-  }, [pieData, colorMap, errorMessage, infoMessage, handleClick, field]);
+  }, [pieData, colorMap, handleClick, field, canRender]);
 
   useEffect(() => {
     if (!chartRef.current) return;
@@ -250,8 +267,6 @@ function MetadataValuePieEchart(props: MetadataValueEchartWidgetProps) {
     observer.observe(chartRef.current);
     return () => observer.disconnect();
   }, []);
-
-  const canRender = !errorMessage && !infoMessage && hasCompleteData(data?.loadingState);
 
   const handleLimitChipClick = (event: React.MouseEvent<HTMLElement>) => {
     setLimitMenuAnchor(event.currentTarget);
@@ -350,7 +365,9 @@ function MetadataValuePieEchart(props: MetadataValueEchartWidgetProps) {
 
         {infoMessage && <Alert severity="info">{infoMessage}</Alert>}
 
-        {!hasCompleteData(data?.loadingState) && !errorMessage && <div>Loading...</div>}
+        {(!hasCompleteData(data?.loadingState) || !projectColourData.ready) && !errorMessage && (
+          <div>Loading...</div>
+        )}
 
         {canRender && (
           <div ref={chartRef} style={{ width: '100%', height: '100%', minHeight: '280px' }} />

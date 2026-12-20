@@ -1,6 +1,7 @@
 import { Theme } from '../../../assets/themes/theme';
 import { tint } from '../../../utilities/colourUtils';
 
+export const PROJECT_COLOUR_SCHEME = 'Project colour scheme';
 export const NULL_COLOUR = Theme.PrimaryGrey500.toUpperCase();
 export const NULL_COLOUR_KEY = 'nullValueColour';
 export const PANEL_HEIGHT = 'min(450px, 60vh)';

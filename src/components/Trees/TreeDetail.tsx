@@ -29,11 +29,11 @@ import {
 } from '../../app/projectMetadataSlice';
 import { useAppDispatch, useAppSelector } from '../../app/store';
 import { Theme } from '../../assets/themes/theme';
+import { useProjectColourData } from '../../components/ProjectSettings/useProjectColourMapping';
 import LoadingState from '../../constants/loadingState';
 import { SAMPLE_ID_FIELD } from '../../constants/metadataConsts';
 import MetadataLoadingState from '../../constants/metadataLoadingState';
 import { ResponseType } from '../../constants/responseType';
-import { defaultDiscreteColorScheme } from '../../constants/schemes';
 import type { TreeVersion } from '../../types/dtos';
 import type {
   FieldAndColourScheme,
@@ -43,13 +43,16 @@ import type {
 import type { ResponseObject } from '../../types/responseObject.interface';
 import type { Sample } from '../../types/sample.interface';
 import type TreeState from '../../types/tree.interface';
+import { getDefaultScheme } from '../../utilities/colourUtils';
 import { isoDateLocalDate, isoDateLocalDateNoTime } from '../../utilities/dateUtils';
+import { getProjectFieldColours, hasProjectFieldColours } from '../../utilities/projectColourUtils';
 import { getTreeData, getTreeVersions } from '../../utilities/resourceUtils';
 import {
   useStateFromSearchParamsForObject,
   useStateFromSearchParamsForPrimitive,
 } from '../../utilities/stateUtils';
 import mapMetadataToPhylocanvas from '../../utilities/treeUtils';
+import { PROJECT_COLOUR_SCHEME } from '../ProjectSettings/ColourScheme/colourSchemeMeta';
 import { TreeTypes } from './PhylocanvasGL';
 import type { TreeExportFunctions } from './Tree';
 import Tree, { DEFAULT_INIT_TREE_HEIGHT, DEFAULT_INIT_TREE_WIDTH } from './Tree';
@@ -109,7 +112,7 @@ function TreeDetail() {
   const [isTreeLoading, setIsTreeLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [styles, setStyles] = useState<Record<string, Style>>({});
-  const [colourSchemeMapping, setColourSchemeMapping] = useState<FieldAndColourScheme>({});
+  const [schemeOverrides, setSchemeOverrides] = useState<FieldAndColourScheme>({});
   const [state, setState] = useStateFromSearchParamsForObject(defaultState);
   const rootIdDefault: string = '0';
   const [rootId, setRootId] = useStateFromSearchParamsForPrimitive('rootId', rootIdDefault);
@@ -133,6 +136,8 @@ function TreeDetail() {
     height: DEFAULT_INIT_TREE_HEIGHT,
   }; // Initial size that is updated on container resize
   const [expanded, setExpanded] = useState<string | false>('treeNav');
+
+  const { scheme, viewFields, ready: coloursReady } = useProjectColourData(projectAbbrev);
 
   const latestVersionId = useMemo(() => {
     if (versions.length === 0) return null;
@@ -175,36 +180,58 @@ function TreeDetail() {
     }
   }, [projectMetadata?.metadata, treeSampleNames]);
 
+  // Compute the colour scheme mapping for each field
+  const colourSchemeMapping = useMemo<FieldAndColourScheme>(() => {
+    const result: FieldAndColourScheme = {};
+    if (!coloursReady) return result;
+    for (const field of projectMetadata?.fields ?? []) {
+      if (!field.canVisualise) continue;
+
+      const hasColours = hasProjectFieldColours(
+        getProjectFieldColours(scheme, viewFields, field.columnName),
+      );
+      const override = schemeOverrides[field.columnName];
+
+      result[field.columnName] =
+        !override || (override === PROJECT_COLOUR_SCHEME && !hasColours)
+          ? getDefaultScheme(hasColours)
+          : override;
+    }
+    return result;
+  }, [projectMetadata?.fields, scheme, viewFields, schemeOverrides, coloursReady]);
+
   // Map group tabular metadata to format for phylocanvas, including colour mappings
   useEffect(() => {
-    if (tree && tableMetadata && tableMetadata.length > 0 && projectMetadata?.fields) {
-      if (Object.keys(colourSchemeMapping).length === 0) {
-        projectMetadata.fields
-          .filter((fi) => fi.canVisualise)
-          .forEach((fi) => {
-            setColourSchemeMapping((oldScheme) => ({
-              ...oldScheme,
-              [fi.columnName]: defaultDiscreteColorScheme,
-            }));
-          });
-      }
-
-      const tableUniqueValues = calculateUniqueValues(
-        projectMetadata.fields.map((f) => f.columnName),
-        projectMetadata.fields,
-        tableMetadata,
-      );
-
-      const mappingData = mapMetadataToPhylocanvas(
-        tableMetadata,
-        projectMetadata.fields,
-        tableUniqueValues,
-        colourSchemeMapping,
-      );
-      setPhylocanvasMetadata(mappingData.result);
-      setPhylocanvasLegends(mappingData.legends);
+    if (!coloursReady || !tree || !tableMetadata.length || !projectMetadata?.fields) {
+      return;
     }
-  }, [tree, projectMetadata?.fields, colourSchemeMapping, tableMetadata]);
+
+    const tableUniqueValues = calculateUniqueValues(
+      projectMetadata.fields.map((f) => f.columnName),
+      projectMetadata.fields,
+      tableMetadata,
+    );
+
+    const mappingData = mapMetadataToPhylocanvas(
+      tableMetadata,
+      projectMetadata.fields,
+      tableUniqueValues,
+      colourSchemeMapping,
+      scheme,
+      viewFields,
+    );
+
+    setPhylocanvasMetadata(mappingData.result);
+    setPhylocanvasLegends(mappingData.legends);
+  }, [
+    coloursReady,
+    tree,
+    projectMetadata?.fields,
+    colourSchemeMapping,
+    tableMetadata,
+    scheme,
+    viewFields,
+  ]);
 
   // Get tree historical versions
   useEffect(() => {
@@ -510,6 +537,8 @@ function TreeDetail() {
   };
 
   const renderLegend = () => {
+    const hasProjectColours = (field: string) =>
+      hasProjectFieldColours(getProjectFieldColours(scheme, viewFields, field));
     function generateLegend(selectedColumn: string) {
       const legendValues = phylocanvasLegends[selectedColumn];
       if (!legendValues) {
@@ -563,13 +592,14 @@ function TreeDetail() {
                 <ColorSchemeSelector
                   selectedScheme={colourSchemeMapping[state.nodeColumn]}
                   onColourChange={(newColor) =>
-                    setColourSchemeMapping((oldScheme) => ({
-                      ...oldScheme,
+                    setSchemeOverrides((old) => ({
+                      ...old,
                       [state.nodeColumn]: newColor,
                     }))
                   }
                   variant="standard"
                   size="medium"
+                  showProjectColoursOption={hasProjectColours(state.nodeColumn)}
                 />
               </Stack>
             )}
@@ -581,18 +611,20 @@ function TreeDetail() {
                     spacing={2}
                     alignContent="space-between"
                     justifyContent="space-between"
+                    key={block}
                   >
-                    <div key={block}>{generateLegend(block)}</div>
+                    <div>{generateLegend(block)}</div>
                     <ColorSchemeSelector
                       selectedScheme={colourSchemeMapping[block]}
                       onColourChange={(newColor) =>
-                        setColourSchemeMapping((oldScheme) => ({
-                          ...oldScheme,
+                        setSchemeOverrides((old) => ({
+                          ...old,
                           [block]: newColor,
                         }))
                       }
                       variant="standard"
                       size="medium"
+                      showProjectColoursOption={hasProjectColours(block)}
                     />
                   </Stack>
                 ),

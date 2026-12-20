@@ -2,12 +2,13 @@ import * as d3 from 'd3';
 import { Theme } from '../assets/themes/theme';
 import {
   allColorSchemes,
+  defaultDiscreteColorScheme,
   discreteColorSchemes,
   fallbackCandidateColours,
+  PROJECT_COLOUR_SCHEME,
   rangeColorSchemes,
   valueMappedColorSchemes,
 } from '../constants/schemes';
-import type { ProjectFieldColours, ProjectViewField } from '../types/dtos';
 import type { Legend } from '../types/phylocanvas.interface';
 import { isNullOrEmpty } from './dataProcessingUtils';
 
@@ -67,44 +68,74 @@ export function createColourMapping(uniqueValues: string[], colorScheme: string)
   return mapping;
 }
 
+export const getDefaultScheme = (hasProjectColours: boolean) =>
+  hasProjectColours ? PROJECT_COLOUR_SCHEME : defaultDiscreteColorScheme;
+
+// Null-aware lookup so every adapter treats null/''/'null' the same way
+export function colourForValue(
+  map: Record<string, string>,
+  value: string | null | undefined,
+): string {
+  if (isNullOrEmpty(value)) return map[''] ?? NULL_COLOUR;
+  return map[value as string] ?? NULL_COLOUR;
+}
+
+export interface FieldColours {
+  assigned?: Record<string, string>; // value to colour, includes '' for the null colour
+  allValues: string[]; // every valid value, in the project's stable order
+}
+
 export function resolveColourMap(
-  fieldValues: string[],
-  schemeName: string,
-  overrides: Record<string, string> = {},
-  slotValues: string[] = [], // all valid values in stable order; fieldValues are appended if missing
+  values: string[],
+  selectedScheme: string,
+  fieldColours?: FieldColours,
+  explicitMapping?: Record<string, string>,
+  alwaysApplyProject = false,
 ): Record<string, string> {
-  const scheme = discreteColorSchemes[schemeName] ?? allColorSchemes[schemeName];
-  if (!scheme) throw new Error(`Color scheme ${schemeName} not found`);
+  const isProjectScheme = selectedScheme === PROJECT_COLOUR_SCHEME;
+  const useProject = alwaysApplyProject || isProjectScheme;
+  const schemeName = isProjectScheme ? defaultDiscreteColorScheme : selectedScheme;
+  const overrides: Record<string, string> = {
+    ...explicitMapping,
+    ...(useProject ? fieldColours?.assigned : {}),
+  };
+  const slotValues = fieldColours?.allValues ?? [];
+
+  if (!allColorSchemes[schemeName]) throw new Error(`Color scheme ${schemeName} not found`);
 
   const nullColour = overrides[''] ?? NULL_COLOUR;
 
-  // Colour every known value so each keeps a fixed position. Null/empty never take a slot.
-  const slots = [...new Set([...slotValues, ...fieldValues])].filter((v) => !isNullOrEmpty(v));
+  // Project-wide values keep their order and values not in the project list are appended in a
+  // sorted order, so they don't depend on which subset a surface happens to be showing.
+  const known = new Set(slotValues);
+  const slotCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  const extras = values.filter((v) => !known.has(v)).sort(slotCollator.compare);
+  const slots = [...new Set([...slotValues, ...extras])].filter((v) => !isNullOrEmpty(v));
+
+  const isValueMapped = valueMappedColorSchemes.has(schemeName);
 
   let base: Record<string, string>;
-  if (valueMappedColorSchemes.has(schemeName)) {
-    base = Object.fromEntries(
-      slots.map((v) => [v, (scheme as d3.ScaleOrdinal<string, string>)(v)]),
-    );
+  if (isValueMapped) {
+    const scale = discreteColorSchemes[schemeName];
+    base = Object.fromEntries(slots.map((v) => [v, scale(v)]));
   } else if (rangeColorSchemes[schemeName]) {
     base = getPaletteForRangeColorScheme(schemeName, slots);
   } else {
     base = getPaletteForDiscreteColorScheme(schemeName, slots);
   }
 
-  // Avoid collisions with overrides and null colour
-  const hasOverrides = Object.keys(overrides).length > 0;
-  if (hasOverrides && !valueMappedColorSchemes.has(schemeName)) {
+  // Avoid collisions with overrides and the null colour (not for value-mapped schemes)
+  if (!isValueMapped && Object.keys(overrides).length > 0) {
     base = avoidCollisions(slots, base, overrides, nullColour, schemeName);
   }
 
   const colourFor = (value: string): string => {
     if (isNullOrEmpty(value)) return nullColour;
     if (Object.hasOwn(overrides, value)) return overrides[value];
-    return base[value];
+    return base[value] ?? nullColour;
   };
 
-  return Object.fromEntries(fieldValues.map((v) => [v, colourFor(v)]));
+  return Object.fromEntries(values.map((v) => [v, colourFor(v)]));
 }
 
 export function getColorArrayFromScheme(schemeName: string, count: number): string[] {
@@ -182,3 +213,50 @@ export const tint = (colour: string, percent = 15) =>
 // Checks if two colours are the same
 export const sameColour = (colourA?: string | null, colourB?: string | null) =>
   (colourA ?? null)?.toLowerCase() === (colourB ?? null)?.toLowerCase();
+
+const MIN_DISTANCE = 20; // CIE76 distance
+
+const colourDistance = (a: string, b: string): number => {
+  const x = d3.lab(a);
+  const y = d3.lab(b);
+  return Math.hypot(x.l - y.l, x.a - y.a, x.b - y.b);
+};
+
+// For each non-overridden slot whose scheme colour is too close to an assigned colour (or the null
+// colour), step forward through the scheme until one is clear. Slot order is stable, so results are too.
+function avoidCollisions(
+  slots: string[],
+  base: Record<string, string>,
+  overrides: Record<string, string>,
+  nullColour: string,
+  schemeName: string,
+): Record<string, string> {
+  // Candidate pool: the selected scheme first, then the fallback palettes, de-duplicated by hex
+  const schemeColours = getColorArrayFromScheme(schemeName, slots.length + 10);
+  const pool = [
+    ...new Map(
+      [...schemeColours, ...fallbackCandidateColours].map((c) => [c.toLowerCase(), c]),
+    ).values(),
+  ];
+
+  // Colours already claimed: assigned ones, the null colour, then each pick as we go
+  const used = [...Object.values(overrides), nullColour];
+  const minDist = (c: string) => Math.min(...used.map((u) => colourDistance(c, u)));
+
+  const result = { ...base };
+  slots.forEach((value, i) => {
+    if (Object.hasOwn(overrides, value)) return;
+
+    // The slot's own scheme colour first, then the pool starting at this slot's position
+    const candidates = [base[value], ...pool.map((_, s) => pool[(i + s) % pool.length])];
+
+    // First candidate that is clearly different; otherwise the most different one available
+    const pick =
+      candidates.find((c) => minDist(c) >= MIN_DISTANCE) ??
+      candidates.reduce((a, b) => (minDist(b) > minDist(a) ? b : a));
+
+    result[value] = pick;
+    used.push(pick);
+  });
+  return result;
+}

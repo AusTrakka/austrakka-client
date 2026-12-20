@@ -9,6 +9,7 @@ import {
 } from '../../../../app/projectMetadataSlice';
 import { type RootState, useAppSelector } from '../../../../app/store';
 import { Theme } from '../../../../assets/themes/theme';
+import { useProjectColourData } from '../../../../components/ProjectSettings/useProjectColourMapping';
 import MetadataLoadingState, { hasCompleteData } from '../../../../constants/metadataLoadingState';
 import type { Sample } from '../../../../types/sample.interface';
 import { type GenericMetadataWidgetProps, WidgetType } from '../../../../types/widget.props';
@@ -16,15 +17,17 @@ import { NULL_COLOUR, resolveColourMap } from '../../../../utilities/colourUtils
 import { formatDate } from '../../../../utilities/dateUtils';
 import { getWidgetExportName } from '../../../../utilities/fileUtils';
 import { selectGoodTimeBinUnitEchart } from '../../../../utilities/plotUtils';
+import { getProjectFieldColours } from '../../../../utilities/projectColourUtils';
 import ChartInfoTooltip from './InfoToolTip';
 
+const DEFAULT_COLOR_SCHEME = 'tableau10';
 const TIME_AXIS_FIELD = 'Date_coll';
 
 const FIELDS_AND_COLOURS: string[][] = [
   ['Jurisdiction', 'jurisdiction'],
   ['State', 'jurisdiction'],
-  ['Country', 'tableau10'],
-  ['Organisation', 'tableau10'],
+  ['Country', DEFAULT_COLOR_SCHEME],
+  ['Organisation', DEFAULT_COLOR_SCHEME],
 ];
 
 interface BucketResult {
@@ -92,6 +95,7 @@ function EpiCurveEchart(props: EpiCurveChartProps) {
     filteredData,
     timeFilterObject,
     dateFilterField,
+    colourMapping,
     tall,
     alternateTimeAxisField,
   } = props;
@@ -157,9 +161,18 @@ function EpiCurveEchart(props: EpiCurveChartProps) {
     return FIELDS_AND_COLOURS.find(([field]) => fieldNames.includes(field))?.[0] ?? null;
   }, [data?.fields, props.preferredColourField]);
 
+  const projectAbbrev = widgetType === WidgetType.Project ? identifier : undefined;
+  const projectColourData = useProjectColourData(projectAbbrev);
+
+  const fieldColours = useMemo(
+    () =>
+      getProjectFieldColours(projectColourData.scheme, projectColourData.viewFields, colorField),
+    [projectColourData.scheme, projectColourData.viewFields, colorField],
+  );
+
   const colorSchemeName = useMemo(() => {
     if (!colorField) return null;
-    return FIELDS_AND_COLOURS.find(([field]) => field === colorField)?.[1] ?? 'tableau10';
+    return FIELDS_AND_COLOURS.find(([field]) => field === colorField)?.[1] ?? DEFAULT_COLOR_SCHEME;
   }, [colorField]);
 
   const bucketResult = useMemo((): BucketResult | null => {
@@ -216,11 +229,18 @@ function EpiCurveEchart(props: EpiCurveChartProps) {
 
   const colorMap = useMemo(() => {
     if (!colorField || !colorSchemeName || !bucketResult) return null;
-    return resolveColourMap(bucketResult.fieldValues, colorSchemeName, props.colourMapping);
-  }, [colorField, colorSchemeName, bucketResult, props.colourMapping]);
+
+    return resolveColourMap(
+      bucketResult.fieldValues,
+      colorSchemeName,
+      fieldColours,
+      colourMapping,
+      true, // Always apply project scheme colors due to lack of ColourSchemeSelector
+    );
+  }, [colorField, colorSchemeName, bucketResult, fieldColours, colourMapping]);
 
   const chartOption = useMemo((): echarts.EChartsOption | null => {
-    if (!bucketResult) return null;
+    if (!bucketResult || !projectColourData.ready) return null;
 
     const { bucketKeys, fieldValues, countsByField } = bucketResult;
     const isGrouped = colorField !== null;
@@ -305,7 +325,14 @@ function EpiCurveEchart(props: EpiCurveChartProps) {
         ...(!isGrouped && { large: true, largeThreshold: 500 }),
       })),
     };
-  }, [bucketResult, colorField, colorMap, timeBinSpec, alternateTimeAxisField]);
+  }, [
+    bucketResult,
+    colorField,
+    colorMap,
+    timeBinSpec,
+    alternateTimeAxisField,
+    projectColourData.ready,
+  ]);
 
   // 7. Init
   useEffect(() => {
@@ -330,6 +357,8 @@ function EpiCurveEchart(props: EpiCurveChartProps) {
     chartInstance.current.setOption(chartOption, true);
   }, [chartOption, filteredData]);
 
+  const canRender = hasCompleteData(data?.loadingState) && projectColourData.ready && !errorMessage;
+
   return (
     <Box>
       <Typography
@@ -353,14 +382,14 @@ function EpiCurveEchart(props: EpiCurveChartProps) {
         </Alert>
       )}
 
-      {!hasCompleteData(data?.loadingState) && !errorMessage && <div>Loading...</div>}
+      {!canRender && !errorMessage && <div>Loading...</div>}
 
       <div
         ref={plotDiv}
         style={{
           width: '100%',
           height: tall ? '474px' : '320px',
-          display: hasCompleteData(data?.loadingState) && !errorMessage ? 'block' : 'none',
+          display: canRender ? 'block' : 'none',
         }}
       />
     </Box>
