@@ -244,17 +244,18 @@ function ColourScheme(props: ColourSchemeProps) {
 
   // Update the draft for a specific field with the provided update function
   const updateFieldDraft = (fieldId: number, update: (fd: FieldDraft) => FieldDraft) => {
-    const current = draft[fieldId] ?? { validValuesColours: {} };
-    const updated = update(current);
+    setDraft((prev) => {
+      const currentFieldDraft = prev[fieldId] ?? { validValuesColours: {} };
+      const updatedFieldDraft = update(currentFieldDraft);
 
-    const newDraft = { ...draft };
-    if (isEmptyDraft(updated)) {
-      delete newDraft[fieldId];
-    } else {
-      newDraft[fieldId] = updated;
-    }
-
-    setDraft(newDraft);
+      const updatedDraft = { ...prev };
+      if (isEmptyDraft(updatedFieldDraft)) {
+        delete updatedDraft[fieldId];
+      } else {
+        updatedDraft[fieldId] = updatedFieldDraft;
+      }
+      return updatedDraft;
+    });
   };
 
   // Handle changes to the colour of a specific valid value
