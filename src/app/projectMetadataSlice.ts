@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { MapSupportInfo } from '../components/Maps/mapMeta';
 import { MergeAlgorithm } from '../constants/mergeAlgorithm';
-import { HAS_SEQUENCES, SAMPLE_ID_FIELD } from '../constants/metadataConsts';
+import { SAMPLE_ID_FIELD } from '../constants/metadataConsts';
 import MetadataLoadingState from '../constants/metadataLoadingState';
 import type {
   DataSetEntry,
@@ -27,9 +27,7 @@ import {
   calculateViewFieldNames,
   getEmptyStringColumns,
   insertUnpopulatedOverrideFields,
-  normaliseHasSequencesTrueBoolWithString,
   replaceDateStrings,
-  replaceHasSequencesNullsWithFalse,
   replaceIntStrings,
   replaceNullsWithEmpty,
 } from './metadataSliceUtils';
@@ -503,10 +501,6 @@ export const projectMetadataSlice = createSlice({
       const { data } = action.payload as FetchDataViewResponse;
       const { viewFields } = state.data[projectAbbrev].view!;
 
-      if (viewFields.includes(HAS_SEQUENCES)) {
-        replaceHasSequencesNullsWithFalse(data);
-        normaliseHasSequencesTrueBoolWithString(data);
-      }
       replaceNullsWithEmpty(data);
 
       if (state.data[projectAbbrev].mergeAlgorithm === MergeAlgorithm.OVERRIDE) {

@@ -7,6 +7,7 @@ import { useStableNavigate } from '../../../app/NavigationContext';
 import { selectOrgMetadata } from '../../../app/orgMetadataSlice';
 import { type RootState, useAppSelector } from '../../../app/store';
 import { Theme } from '../../../assets/themes/theme';
+import { SHARED_GROUPS_FIELD } from '../../../constants/metadataConsts';
 import MetadataLoadingState, { hasCompleteData } from '../../../constants/metadataLoadingState';
 import type RecordTypes from '../../../constants/record-type.enum';
 import type { Sample } from '../../../types/sample.interface';
@@ -17,7 +18,6 @@ import { updateTabUrlWithSearch } from '../../../utilities/navigationUtils';
 // Requires Projects field to be present in the metadata
 // Also counts how many of the samples in each project are shared with other projects
 
-const SHARED_GROUPS_FIELD = 'Projects';
 const UNSHARED_COLUMN = 'Unshared';
 
 type ProjectSharingCount = {
