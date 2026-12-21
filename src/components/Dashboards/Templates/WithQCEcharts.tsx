@@ -49,7 +49,7 @@ function WithQC(props: ProjectDashboardTemplateProps) {
             <Card sx={cardStyle}>
               <CardContent>
                 <MetadataValuePieEchart
-                  field="QC_20230101"
+                  field="QC"
                   colorMapping={{
                     FAIL: Theme.SecondaryRed,
                     FLAG: Theme.SecondaryOrange,
