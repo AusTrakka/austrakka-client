@@ -481,6 +481,7 @@ function Notify() {
               <Autocomplete
                 multiple
                 filterSelectedOptions
+                disableCloseOnSelect
                 size="small"
                 sx={{
                   minWidth: 300,
@@ -511,6 +512,7 @@ function Notify() {
               <Autocomplete
                 multiple
                 filterSelectedOptions
+                disableCloseOnSelect
                 size="small"
                 sx={{
                   minWidth: 300,
@@ -541,6 +543,7 @@ function Notify() {
               <Autocomplete
                 multiple
                 filterSelectedOptions
+                disableCloseOnSelect
                 size="small"
                 sx={{
                   minWidth: 300,
