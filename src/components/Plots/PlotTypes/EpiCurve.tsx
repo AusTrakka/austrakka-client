@@ -23,6 +23,7 @@ import {
   setRowInSpecToValue,
 } from '../../../utilities/plotUtils';
 import {
+  getProjectColourSwatches,
   getProjectFieldColours,
   hasProjectFieldColours,
 } from '../../../utilities/projectColourUtils';
@@ -392,6 +393,7 @@ function EpiCurve(props: PlotTypeProps) {
           variant="outlined"
           size="small"
           showProjectColoursOption={projectSchemeEnabled}
+          projectColours={getProjectColourSwatches(fieldColours)}
         />
       )}
       <FormControl size="small" sx={{ marginX: 1, marginTop: 1 }}>

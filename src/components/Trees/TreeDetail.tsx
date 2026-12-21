@@ -45,7 +45,11 @@ import type { Sample } from '../../types/sample.interface';
 import type TreeState from '../../types/tree.interface';
 import { getDefaultScheme } from '../../utilities/colourUtils';
 import { isoDateLocalDate, isoDateLocalDateNoTime } from '../../utilities/dateUtils';
-import { getProjectFieldColours, hasProjectFieldColours } from '../../utilities/projectColourUtils';
+import {
+  getProjectColourSwatches,
+  getProjectFieldColours,
+  hasProjectFieldColours,
+} from '../../utilities/projectColourUtils';
 import { getTreeData, getTreeVersions } from '../../utilities/resourceUtils';
 import {
   useStateFromSearchParamsForObject,
@@ -600,6 +604,9 @@ function TreeDetail() {
                   variant="standard"
                   size="medium"
                   showProjectColoursOption={hasProjectColours(state.nodeColumn)}
+                  projectColours={getProjectColourSwatches(
+                    getProjectFieldColours(scheme, viewFields, state.nodeColumn),
+                  )}
                 />
               </Stack>
             )}
@@ -625,6 +632,9 @@ function TreeDetail() {
                       variant="standard"
                       size="medium"
                       showProjectColoursOption={hasProjectColours(block)}
+                      projectColours={getProjectColourSwatches(
+                        getProjectFieldColours(scheme, viewFields, block),
+                      )}
                     />
                   </Stack>
                 ),

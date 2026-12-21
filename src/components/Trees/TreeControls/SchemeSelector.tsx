@@ -13,15 +13,27 @@ import {
 } from '../../../constants/schemes';
 import { generateColorSchemeThumbnail } from '../../../utilities/colourUtils';
 
-// TODO: When colour field is changed, do we need to revert back to the default project colour scheme each time?
-
 interface SelectorProps {
   onColourChange: (value: string) => void;
   selectedScheme: string | null | undefined;
   size?: 'small' | 'medium';
   variant?: 'standard' | 'outlined' | 'filled';
   showProjectColoursOption?: boolean; // Whether to include the project colour scheme option in the selector
+  projectColours?: string[];
 }
+
+const swatches = (colours: string[]) =>
+  [...new Set(colours)].slice(0, 5).map((colour) => (
+    <div
+      key={colour}
+      style={{
+        backgroundColor: colour,
+        width: '20px',
+        height: '20px',
+        border: '1px solid var(--primary-grey-300)',
+      }}
+    />
+  ));
 
 export default function ColorSchemeSelector({
   onColourChange,
@@ -29,6 +41,7 @@ export default function ColorSchemeSelector({
   size,
   variant,
   showProjectColoursOption,
+  projectColours,
 }: SelectorProps) {
   const handleSchemeChange = (event: SelectChangeEvent<string>) => {
     onColourChange(event.target.value);
@@ -40,46 +53,7 @@ export default function ColorSchemeSelector({
   ) => (
     <Tooltip title={schemeName} arrow>
       <Stack direction="row" spacing={1}>
-        <div
-          style={{
-            backgroundColor: colorScheme[0],
-            width: '20px',
-            height: '20px',
-            border: '1px solid var(--primary-grey-300)',
-          }}
-        />
-        <div
-          style={{
-            backgroundColor: colorScheme[1],
-            width: '20px',
-            height: '20px',
-            border: '1px solid var(--primary-grey-300)',
-          }}
-        />
-        <div
-          style={{
-            backgroundColor: colorScheme[2],
-            width: '20px',
-            height: '20px',
-            border: '1px solid var(--primary-grey-300)',
-          }}
-        />
-        <div
-          style={{
-            backgroundColor: colorScheme[3],
-            width: '20px',
-            height: '20px',
-            border: '1px solid var(--primary-grey-300)',
-          }}
-        />
-        <div
-          style={{
-            backgroundColor: colorScheme[4],
-            width: '20px',
-            height: '20px',
-            border: '1px solid var(--primary-grey-300)',
-          }}
-        />
+        {swatches(colorScheme)}
         {showName && (
           <Typography variant="caption">
             {ColorSchemeNames[schemeName as keyof typeof ColorSchemeNames]}
@@ -88,6 +62,18 @@ export default function ColorSchemeSelector({
       </Stack>
     </Tooltip>
   );
+
+  const projectThumbnail = (showName: boolean) =>
+    projectColours && projectColours.length > 0 ? (
+      <Tooltip title="Project colours" arrow>
+        <Stack direction="row" spacing={1} alignItems="center">
+          {swatches(projectColours)}
+          {showName && <Typography variant="caption">Project colours</Typography>}
+        </Stack>
+      </Tooltip>
+    ) : (
+      <Typography variant="body2">Project colours</Typography>
+    );
 
   const currentValue =
     selectedScheme === PROJECT_COLOUR_SCHEME && !showProjectColoursOption
@@ -110,17 +96,13 @@ export default function ColorSchemeSelector({
         onChange={handleSchemeChange}
         style={{ width: '180px' }}
         renderValue={(value: string) =>
-          value === PROJECT_COLOUR_SCHEME ? (
-            <Typography variant="body2">Project colours</Typography>
-          ) : (
-            generateThumbnailWithTooltip(generateColorSchemeThumbnail(value), value, false)
-          )
+          value === PROJECT_COLOUR_SCHEME
+            ? projectThumbnail(false)
+            : generateThumbnailWithTooltip(generateColorSchemeThumbnail(value), value, false)
         }
       >
         {showProjectColoursOption && (
-          <MenuItem value={PROJECT_COLOUR_SCHEME}>
-            <Typography variant="body2">Project colours</Typography>
-          </MenuItem>
+          <MenuItem value={PROJECT_COLOUR_SCHEME}>{projectThumbnail(true)}</MenuItem>
         )}
         <ListSubheader>Discrete</ListSubheader>
         {Object.keys(discreteColorSchemes).map((schemeName) => (

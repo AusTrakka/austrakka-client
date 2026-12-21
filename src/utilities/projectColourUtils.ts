@@ -42,3 +42,17 @@ export function hasProjectFieldColours(
 ): boolean {
   return Object.keys(fieldColours?.assigned ?? {}).length > 0;
 }
+
+export const getProjectColourSwatches = (
+  fieldColours: ReturnType<typeof getProjectFieldColours>,
+): string[] => {
+  // Find the property that is a plain object (the value -> colour map),
+  // skipping the array of values
+  const colourMap = (Object.values(fieldColours ?? {}) as unknown[]).find(
+    (v): v is Record<string, string> => typeof v === 'object' && v !== null && !Array.isArray(v),
+  );
+
+  if (!colourMap) return [];
+
+  return Object.entries(colourMap).map(([, colour]) => colour);
+};
