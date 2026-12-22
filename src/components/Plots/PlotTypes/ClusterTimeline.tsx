@@ -2,6 +2,7 @@ import { Box, FormControl, InputLabel, MenuItem, Select, TextField } from '@mui/
 import { useEffect, useState } from 'react';
 import type { ColorScheme } from 'vega';
 import type { TopLevelSpec } from 'vega-lite';
+import { isVisualisableField } from '../../../app/metadataSliceUtils';
 import { selectProjectMetadataFields } from '../../../app/projectMetadataSlice';
 import { useAppSelector } from '../../../app/store';
 import { FieldTypes } from '../../../constants/fieldTypes';
@@ -122,11 +123,7 @@ function ClusterTimeline(props: PlotTypeProps) {
     if (fields && fields.length > 0) {
       // Note this does not include numerical or date fields
       // For now this selection need only depend on canVisualise
-      const localCatFields: ProjectViewField[] = fields.filter(
-        (field) =>
-          field.canVisualise &&
-          (field.primitiveType === FieldTypes.STRING || field.primitiveType === null),
-      );
+      const localCatFields: ProjectViewField[] = fields.filter(isVisualisableField);
       setCategoricalFields(localCatFields.map((field) => field.columnName));
       const localDateFields: ProjectViewField[] = fields.filter(
         (field) => field.primitiveType === FieldTypes.DATE,

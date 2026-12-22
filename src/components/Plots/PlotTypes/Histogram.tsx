@@ -1,6 +1,7 @@
 import { Box, FormControl, InputLabel, MenuItem, Select, TextField } from '@mui/material';
 import { useEffect, useState } from 'react';
 import type { TopLevelSpec } from 'vega-lite';
+import { isVisualisableField } from '../../../app/metadataSliceUtils';
 import { selectProjectMetadataFields } from '../../../app/projectMetadataSlice';
 import { useAppSelector } from '../../../app/store';
 import { FieldTypes } from '../../../constants/fieldTypes';
@@ -78,13 +79,7 @@ function Histogram(props: PlotTypeProps) {
           field.primitiveType === FieldTypes.INTEGER || field.primitiveType === FieldTypes.DECIMAL,
       );
       setNumericFields(localNumericFields.map((field) => field.columnName));
-      const localCatFields = fields
-        .filter(
-          (field) =>
-            field.canVisualise &&
-            (field.primitiveType === FieldTypes.STRING || field.primitiveType === null),
-        )
-        .map((field) => field.columnName);
+      const localCatFields = fields.filter(isVisualisableField).map((field) => field.columnName);
       setCategoricalFields(localCatFields);
       // Note we do not set a preferred starting colour field; starting value is None
       // Mandatory fields: one numeric field

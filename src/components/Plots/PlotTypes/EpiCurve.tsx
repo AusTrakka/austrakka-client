@@ -1,6 +1,7 @@
 import { Box, FormControl, InputLabel, MenuItem, Select, TextField } from '@mui/material';
 import { useEffect, useState } from 'react';
 import type { TopLevelSpec } from 'vega-lite';
+import { isVisualisableField } from '../../../app/metadataSliceUtils';
 import {
   type ProjectMetadataState,
   selectProjectMetadata,
@@ -119,11 +120,7 @@ function EpiCurve(props: PlotTypeProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: historic
   useEffect(() => {
     if (fields && fields.length > 0) {
-      const localCatFields: ProjectViewField[] = fields.filter(
-        (field) =>
-          field.canVisualise &&
-          (field.primitiveType === FieldTypes.STRING || field.primitiveType === null),
-      );
+      const localCatFields: ProjectViewField[] = fields.filter(isVisualisableField);
       setCategoricalFields(localCatFields.map((field) => field.columnName));
       // Note we do not set a preferred starting colour field; starting value is None
       // Similarly starting value for row facet is None
