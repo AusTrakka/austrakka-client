@@ -224,7 +224,7 @@ function ProjectSettingsOverview() {
           </Stack>
         </Paper>
       </Box>
-      <Stack spacing={3}>
+      <Stack spacing={3} sx={{ pb: 3 }}>
         <BasicPropertiesSection
           projectAbbrev={projectAbbrev}
           canonical={projectDetails}
@@ -258,7 +258,6 @@ function ProjectSettingsOverview() {
           {snackbar.message}
         </Alert>
       </Snackbar>
-      <Box sx={{ height: 30 }} />
     </div>
   );
 }

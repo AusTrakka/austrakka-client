@@ -63,17 +63,6 @@ function WithQC(props: ProjectDashboardTemplateProps) {
                 />
               </CardContent>
             </Card>
-            <Card sx={cardStyle}>
-              <CardContent>
-                <MetadataValuePieEchart
-                  field="Species_realistic"
-                  widgetType={WidgetType.Project}
-                  identifier={projectAbbrev}
-                  filteredData={filteredData}
-                  timeFilterObject={timeFilterObject}
-                />
-              </CardContent>
-            </Card>
           </Grid>
           <Grid size={{ lg: 12, md: 6, sm: 12 }}>
             <Card sx={{ ...tallCardStyle, maxHeight: 350 }}>

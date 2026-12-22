@@ -137,7 +137,7 @@ function ColourScheme(props: ColourSchemeProps) {
         );
         if (response.status !== ResponseType.Success) {
           onSaveResult('error', response.message);
-          return; // nothing saved, keep the draft
+          return;
         }
         coloursSaved = true;
         // Await the refetch before clearing the draft so the table never shows old colours without it
@@ -258,7 +258,6 @@ function ColourScheme(props: ColourSchemeProps) {
     });
   };
 
-  // Handle changes to the colour of a specific valid value
   const handleValueColourChange = (
     field: ProjectFieldColours,
     validValueId: number,
@@ -280,7 +279,6 @@ function ColourScheme(props: ColourSchemeProps) {
     });
   };
 
-  // Handle changes to the colour of the null/empty value
   const handleNullColourChange = (field: ProjectFieldColours, colour: string | null) => {
     // Picking the default grey is the same as having no custom colour
     const newColour = sameColour(colour, NULL_COLOUR) ? null : colour;
@@ -538,8 +536,8 @@ function ColourScheme(props: ColourSchemeProps) {
               minHeight: 0,
               display: 'flex',
               flexDirection: 'column',
-              height: { xs: 420, md: 'auto' }, // fixed when stacked on mobile, stretches on desktop
-              overflow: 'hidden', // safety net: nothing can paint outside the card
+              height: { xs: 420, md: 'auto' },
+              overflow: 'hidden',
             }}
           >
             <Box
@@ -576,7 +574,7 @@ function ColourScheme(props: ColourSchemeProps) {
 
             <ScrollMoreHint
               remeasureKey={tableKey}
-              bottomOffset={56} // clears the pinned footer row
+              bottomOffset={56} // Pinned footer row height
               sx={{
                 flex: 1,
                 minHeight: 0,
