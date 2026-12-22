@@ -3,12 +3,19 @@ import type { MapSupportInfo } from '../components/Maps/mapMeta';
 import { MergeAlgorithm } from '../constants/mergeAlgorithm';
 import { SAMPLE_ID_FIELD } from '../constants/metadataConsts';
 import MetadataLoadingState from '../constants/metadataLoadingState';
-import type { DataSetEntry, ProjectField, ProjectViewField } from '../types/dtos';
+import type {
+  DataSetEntry,
+  ProjectField,
+  ProjectFieldColours,
+  ProjectViewField,
+} from '../types/dtos';
 import type { ResponseObject } from '../types/responseObject.interface';
 import type { Sample } from '../types/sample.interface';
+import { sortColourScheme } from '../utilities/dataProcessingUtils';
 import {
   getDatasets,
   getLatestActivityTime,
+  getProjectColourScheme,
   getProjectDetails,
   getProjectFields,
   getProjectViewData,
@@ -43,6 +50,8 @@ export interface ProjectMetadataState {
   errorMessage: string | null;
   isDataStale: boolean;
   watermarkTrees: boolean;
+  useCustomColourScheme: boolean;
+  colourScheme: ProjectFieldColours[] | null;
 }
 
 const projectMetadataInitialStateCreator = (projectAbbrev: string): ProjectMetadataState => ({
@@ -60,6 +69,8 @@ const projectMetadataInitialStateCreator = (projectAbbrev: string): ProjectMetad
   errorMessage: null,
   isDataStale: false,
   watermarkTrees: false,
+  useCustomColourScheme: false,
+  colourScheme: null,
 });
 
 interface ProjectView {
@@ -92,6 +103,7 @@ interface FetchProjectInfoResponse {
   fields: ProjectField[];
   view: ProjectView;
   watermarkTrees: boolean;
+  useCustomColourScheme: boolean;
 }
 
 interface FetchDataViewParams {
@@ -168,7 +180,21 @@ const fetchProjectInfo = createAsyncThunk(
       fields: projectFields,
       view: view,
       watermarkTrees: projectSettingsResponse.data!.watermarkTrees,
+      useCustomColourScheme: projectSettingsResponse.data!.useCustomColourScheme,
     });
+  },
+);
+
+const fetchColourScheme = createAsyncThunk(
+  'projectMetadata/fetchColourScheme',
+  async (
+    params: { projectAbbrev: string; token?: string },
+    { rejectWithValue, getState },
+  ): Promise<{ colourScheme: ProjectFieldColours[] } | unknown> => {
+    const token = params.token ?? (getState() as RootState).projectMetadataState.token;
+    const response = await getProjectColourScheme(params.projectAbbrev, token!);
+    if (response.status !== 'Success') return rejectWithValue(response.message ?? response.error);
+    return { colourScheme: response.data?.projectFieldColours ?? [] };
   },
 );
 
@@ -277,6 +303,11 @@ listenerMiddleware.startListening({
   effect: (action, listenerApi) => {
     const { projectAbbrev } = (action as any).meta.arg;
     listenerApi.dispatch(fetchDataView({ projectAbbrev }));
+    // Fetch the colour scheme if the project uses a custom colour scheme
+    const entry = (listenerApi.getState() as RootState).projectMetadataState.data[projectAbbrev];
+    if (entry?.useCustomColourScheme) {
+      listenerApi.dispatch(fetchColourScheme({ projectAbbrev }));
+    }
   },
 });
 
@@ -329,6 +360,7 @@ listenerMiddleware.startListening({
     }
   },
 });
+
 export const projectMetadataSlice = createSlice({
   name: 'projectMetadata',
   initialState,
@@ -386,11 +418,12 @@ export const projectMetadataSlice = createSlice({
 
     builder.addCase(fetchProjectInfo.fulfilled, (state, action) => {
       const { projectAbbrev } = action.meta.arg;
-      const { mergeAlgorithm, fields, view, watermarkTrees } =
+      const { mergeAlgorithm, fields, view, watermarkTrees, useCustomColourScheme } =
         action.payload as FetchProjectInfoResponse;
 
       state.data[projectAbbrev].mergeAlgorithm = mergeAlgorithm;
       state.data[projectAbbrev].watermarkTrees = watermarkTrees;
+      state.data[projectAbbrev].useCustomColourScheme = useCustomColourScheme;
 
       fields.sort((a, b) => {
         if (a.columnOrder !== b.columnOrder) {
@@ -434,6 +467,28 @@ export const projectMetadataSlice = createSlice({
       const { projectAbbrev } = action.meta.arg;
       state.data[projectAbbrev].errorMessage = `Unable to load project fields: ${action.payload}`;
       state.data[projectAbbrev].loadingState = MetadataLoadingState.ERROR;
+    });
+    builder.addCase(fetchColourScheme.fulfilled, (state, action) => {
+      const { projectAbbrev } = action.meta.arg;
+      const { colourScheme } = action.payload as { colourScheme: ProjectFieldColours[] };
+      if (!state.data[projectAbbrev]) {
+        state.data[projectAbbrev] = projectMetadataInitialStateCreator(projectAbbrev);
+      }
+      state.data[projectAbbrev].colourScheme = sortColourScheme(colourScheme);
+    });
+
+    builder.addCase(fetchColourScheme.rejected, (state, action) => {
+      const { projectAbbrev } = action.meta.arg;
+      if (!state.data[projectAbbrev]) {
+        state.data[projectAbbrev] = projectMetadataInitialStateCreator(projectAbbrev);
+      }
+      if (state.data[projectAbbrev].colourScheme === null) {
+        state.data[projectAbbrev].colourScheme = [];
+      }
+      //biome-ignore lint/suspicious/noConsole: interim error logging
+      console.error(
+        `Failed to load colour scheme for ${projectAbbrev}: ${action.payload ?? action.error.message}`,
+      );
     });
 
     builder.addCase(fetchDataView.pending, (state, action) => {
@@ -512,6 +567,7 @@ export default projectMetadataSlice.reducer;
 
 // actions only. Thunks are for internal state machine use
 export const { fetchProjectMetadata } = projectMetadataSlice.actions;
+export { fetchColourScheme };
 
 // selectors
 export const selectProjectMetadata: (
@@ -557,3 +613,6 @@ export const selectProjectStaleDataAvailable = (
   if (!projectAbbrev) return false;
   return state.projectMetadataState.data[projectAbbrev]?.isDataStale ?? false;
 };
+
+export const selectProjectColourScheme = (state: RootState, projectAbbrev: string | undefined) =>
+  projectAbbrev ? (state.projectMetadataState.data[projectAbbrev]?.colourScheme ?? null) : null;

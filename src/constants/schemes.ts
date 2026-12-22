@@ -1,5 +1,7 @@
 import * as d3 from 'd3';
 
+export const PROJECT_COLOUR_SCHEME = 'project';
+
 // I don't know if this a good structure for types, but it works for now
 export type ColorSchemeRange = Record<
   string,
@@ -181,3 +183,21 @@ export enum ColorSchemeNames {
   jurisdiction = 'Jurisdiction [9]', // custom
   colorBlindSet8 = 'Color-Blind Set [8]', // custom
 }
+
+// Extra categorical color schemes for fallback for project colour schemes
+export const fallbackCategoricalColorSchemes = new Set([
+  'category10',
+  'tableau10',
+  'paired',
+  'set3',
+  'dark2',
+]);
+
+// Flattened, de-duplicated colour list derived from the schemes above
+export const fallbackCandidateColours: string[] = [
+  ...new Map(
+    [...fallbackCategoricalColorSchemes]
+      .flatMap((name) => discreteColorSchemes[name]?.range() ?? [])
+      .map((c) => [c.toLowerCase(), c]),
+  ).values(),
+];

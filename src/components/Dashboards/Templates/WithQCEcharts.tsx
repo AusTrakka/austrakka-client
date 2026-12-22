@@ -53,7 +53,7 @@ function WithQC(props: ProjectDashboardTemplateProps) {
                   colorMapping={{
                     FAIL: Theme.SecondaryRed,
                     FLAG: Theme.SecondaryOrange,
-                    PASS: Theme.SecondaryMain,
+                    PASS: Theme.SecondaryLightGreen,
                     NA: Theme.SecondaryYellow,
                   }}
                   widgetType={WidgetType.Project}

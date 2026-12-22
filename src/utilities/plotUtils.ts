@@ -4,9 +4,14 @@
 
 import type { TopLevelSpec } from 'vega-lite';
 import { SAMPLE_ID_FIELD } from '../constants/metadataConsts';
-import { defaultContinuousColorScheme, defaultDiscreteColorScheme } from '../constants/schemes';
+import { defaultContinuousColorScheme } from '../constants/schemes';
 import type { ProjectViewField } from '../types/dtos';
-import { createColourMapping } from './colourUtils';
+import {
+  colourForValue,
+  createColourMapping,
+  type FieldColours,
+  resolveColourMap,
+} from './colourUtils';
 import { maxObj, minObj } from './dataProcessingUtils';
 
 const ONE_SAMPLE_POINT_SIZE = 40;
@@ -68,49 +73,53 @@ export const legendSpec = {
 
 const unselectedOpacity = 0.15;
 
-// Takes in the known set of unique values for the field and uses these for our own colour mapping
-//   and legend sort order (override Vega's non-natural-sort order)
-export const setColorInSpecToValue = (
+export const buildVegaColourSpec = (
   oldSpec: TopLevelSpec | null,
-  colourField: string,
-  uniqueValues: string[],
-  colourScheme: string = defaultDiscreteColorScheme,
-  opacity: number = 1,
+  opts: {
+    colourField: string;
+    uniqueValues: string[];
+    selectedScheme: string;
+    fieldColours?: FieldColours; // from getColours(colourField)
+    opacity?: number;
+  },
 ): TopLevelSpec | null => {
   if (oldSpec == null) return null;
+  const { colourField, uniqueValues, selectedScheme, fieldColours, opacity = 1 } = opts;
+
   const newSpec: any = { ...oldSpec };
+
   if (colourField === 'none') {
-    // Remove colour, legend opacity, legend selection params - note we assume no other params
+    // Remove colour, legend opacity and legend selection params (assumes no other params)
     delete newSpec.params;
-    const { ...newEncoding } = (oldSpec as any).encoding;
+    const newEncoding = { ...(oldSpec as any).encoding };
     delete newEncoding.color;
     delete newEncoding.opacity;
     newSpec.encoding = newEncoding;
-  } else {
-    // Set colour in encoding
-    newSpec.encoding = { ...(oldSpec as any).encoding };
-    newSpec.encoding.color = {
-      field: colourField,
-      scale: createVegaScale(uniqueValues, colourScheme),
-      legend: legendSpec,
-    };
-    // Set opacity on interactive legend
-    newSpec.encoding.opacity = {
-      condition: {
-        selection: 'selectedcolour',
-        value: opacity,
-      },
-      value: unselectedOpacity,
-    };
-    // Add params for selection
-    newSpec.params = [
-      {
-        name: 'selectedcolour',
-        select: { type: 'point', fields: [colourField] },
-        bind: 'legend',
-      },
-    ];
+    return newSpec as TopLevelSpec;
   }
+
+  // Colour step: resolve once, then reshape for Vega (domain and range aligned by index)
+  const colourMap = resolveColourMap(uniqueValues, selectedScheme, fieldColours);
+  const scale = {
+    domain: uniqueValues,
+    range: uniqueValues.map((v) => colourForValue(colourMap, v)),
+  };
+
+  newSpec.encoding = {
+    ...(oldSpec as any).encoding,
+    color: { field: colourField, scale, legend: legendSpec },
+    opacity: {
+      condition: { selection: 'selectedcolour', value: opacity },
+      value: unselectedOpacity,
+    },
+  };
+  newSpec.params = [
+    {
+      name: 'selectedcolour',
+      select: { type: 'point', fields: [colourField] },
+      bind: 'legend',
+    },
+  ];
   return newSpec as TopLevelSpec;
 };
 

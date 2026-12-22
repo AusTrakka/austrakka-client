@@ -7,6 +7,7 @@ export function toProjectDraft(project: Project): ProjectDraft {
   return {
     ...toProjectPut(project),
     isActive: project.isActive,
+    useCustomColourScheme: project.useCustomColourScheme,
   };
 }
 
@@ -20,6 +21,7 @@ export function toProjectPut(project: Project): ProjectPut {
     mergeAlgorithm: project.mergeAlgorithm as MergeAlgorithm,
     status: project.status,
     watermarkTrees: project.watermarkTrees,
+    useCustomColourScheme: project.useCustomColourScheme,
   };
 }
 

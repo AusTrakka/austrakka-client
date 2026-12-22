@@ -124,7 +124,8 @@ function SimpleMetadataBarChart(props: SimpleMetadataBarChartProps) {
       return { [NO_DATA_LABEL]: NO_DATA_COLOR };
     }
     const values = barData.map((item) => item.name);
-    if (colorMapping) return resolveColourMap(values, colorScheme ?? 'tableau10', colorMapping);
+    if (colorMapping)
+      return resolveColourMap(values, colorScheme ?? 'tableau10', undefined, colorMapping);
     return resolveColourMap(values, colorScheme ?? 'tableau10');
   }, [barData, colorScheme, colorMapping]);
 

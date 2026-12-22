@@ -1,18 +1,25 @@
 import { Box, FormControl, InputLabel, MenuItem, Select, TextField } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { TopLevelSpec } from 'vega-lite';
 import { selectProjectMetadataFields } from '../../../app/projectMetadataSlice';
 import { useAppSelector } from '../../../app/store';
 import { FieldTypes } from '../../../constants/fieldTypes';
-import { defaultDiscreteColorScheme } from '../../../constants/schemes';
+import { defaultDiscreteColorScheme, PROJECT_COLOUR_SCHEME } from '../../../constants/schemes';
 import type { ProjectViewField } from '../../../types/dtos';
 import type PlotTypeProps from '../../../types/plottypeprops.interface';
+import { getDefaultScheme } from '../../../utilities/colourUtils';
 import {
+  buildVegaColourSpec,
   getStartingField,
-  setColorInSpecToValue,
   setFieldInSpec,
 } from '../../../utilities/plotUtils';
+import {
+  getProjectColourSwatches,
+  getProjectFieldColours,
+  hasProjectFieldColours,
+} from '../../../utilities/projectColourUtils';
 import { useStateFromSearchParamsForPrimitive } from '../../../utilities/stateUtils';
+import { useProjectColourData } from '../../ProjectSettings/useProjectColourMapping';
 import ColorSchemeSelector from '../../Trees/TreeControls/SchemeSelector';
 import VegaDataPlot from '../VegaDataPlot';
 
@@ -60,6 +67,20 @@ function Histogram(props: PlotTypeProps) {
   const [binMode, setBinMode] = useStateFromSearchParamsForPrimitive<string>('binMode', 'auto');
   const [stepSize, setStepSize] = useStateFromSearchParamsForPrimitive<number>('stepSize', 1);
   const [fontSize, setFontSize] = useStateFromSearchParamsForPrimitive<number>('fontSize', 11);
+
+  /// Project colour scheme
+  const { scheme, viewFields, ready } = useProjectColourData(projectAbbrev);
+  const fieldColours = useMemo(
+    () => getProjectFieldColours(scheme, viewFields, colourField),
+    [scheme, viewFields, colourField],
+  );
+  const projectSchemeEnabled = hasProjectFieldColours(fieldColours);
+
+  // Project scheme is the default for fields that have colours
+  const effectiveScheme =
+    colourScheme === '' || (colourScheme === PROJECT_COLOUR_SCHEME && !projectSchemeEnabled)
+      ? getDefaultScheme(projectSchemeEnabled)
+      : colourScheme;
 
   // Set spec on load
   useEffect(() => {
@@ -109,18 +130,17 @@ function Histogram(props: PlotTypeProps) {
   }, [xAxisField]);
 
   useEffect(() => {
-    const setColorInSpec = (oldSpec: TopLevelSpec | null): TopLevelSpec | null =>
-      setColorInSpecToValue(
-        oldSpec,
+    if (!fieldUniqueValues || !ready) return;
+    setSpec((oldSpec) =>
+      buildVegaColourSpec(oldSpec, {
         colourField,
-        fieldUniqueValues![colourField] ?? [],
-        colourScheme,
-      );
-
-    if (fieldUniqueValues) {
-      setSpec(setColorInSpec);
-    }
-  }, [colourField, colourScheme, fieldUniqueValues]);
+        uniqueValues: fieldUniqueValues[colourField] ?? [],
+        selectedScheme: effectiveScheme,
+        fieldColours,
+        opacity: 1,
+      }),
+    );
+  }, [colourField, effectiveScheme, fieldUniqueValues, ready, fieldColours]);
 
   useEffect(() => {
     const addBinningToSpec = (oldSpec: TopLevelSpec | null): TopLevelSpec | null => {
@@ -194,10 +214,12 @@ function Histogram(props: PlotTypeProps) {
       </FormControl>
       {colourField !== 'none' && (
         <ColorSchemeSelector
-          selectedScheme={colourScheme}
+          selectedScheme={effectiveScheme}
           onColourChange={(newColor) => setColourScheme(newColor)}
           variant="standard"
           size="small"
+          showProjectColoursOption={projectSchemeEnabled}
+          projectColours={getProjectColourSwatches(fieldColours)}
         />
       )}
       <FormControl size="small" sx={{ marginX: 1, marginTop: 1 }}>

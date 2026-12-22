@@ -1,5 +1,6 @@
 import { CustomFilterOperators } from '../components/DataFilters/fieldTypeOperators';
 import { HAS_SEQUENCES } from '../constants/metadataConsts';
+import type { ProjectFieldColours } from '../types/dtos';
 import type { Sample } from '../types/sample.interface';
 
 export enum CountMetric {
@@ -250,3 +251,17 @@ export function getSharedProjectNames(raw: string | undefined): string[] {
   const groups: string[] = JSON.parse(raw);
   return groups;
 }
+
+// Returns a sorted copy: fields by name, and each field's values by value
+export const sortColourScheme = (fields: ProjectFieldColours[]): ProjectFieldColours[] => {
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+  return [...fields]
+    .sort((a, b) => collator.compare(a.fieldName, b.fieldName))
+    .map((f) => ({
+      ...f,
+      validValuesColours: [...f.validValuesColours].sort((a, b) =>
+        collator.compare(a.value, b.value),
+      ),
+    }));
+};
