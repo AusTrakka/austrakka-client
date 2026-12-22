@@ -2,7 +2,7 @@ import { MapRegistry, type MapSupportInfo } from '../components/Maps/mapMeta';
 import { FieldSource } from '../constants/fieldSource';
 import { FieldTypes } from '../constants/fieldTypes';
 import { MergeAlgorithm } from '../constants/mergeAlgorithm';
-import type { Field, ProjectField } from '../types/dtos';
+import type { Field, ProjectField, ProjectViewField } from '../types/dtos';
 import type { Sample } from '../types/sample.interface';
 import { findSupplement, getCountryCode, isSubdivision } from '../utilities/mapUtils';
 
@@ -117,6 +117,16 @@ export function compareDatesDesc(aDate: Date | null, bDate: Date | null): number
   return bDate.getTime() - aDate.getTime();
 }
 
+// Filter for visualisable fields
+export function isVisualisableField(field: Field | ProjectViewField): boolean {
+  return (
+    field.canVisualise &&
+    (!field.primitiveType ||
+      field.primitiveType === FieldTypes.STRING ||
+      field.primitiveType === FieldTypes.BOOLEAN)
+  );
+}
+
 // Given a list of field names, calculate or look up the unique values for the fields
 // Unique values of a field are the distinct non-null, non-empty string representations of the values present in the data for that field
 export function calculateUniqueValues(
@@ -128,13 +138,7 @@ export function calculateUniqueValues(
   const fieldDetails: Field[] = getFieldDetails(fieldNames, fields);
   // we calculate unique values for both visualisable categorical and string fields
   // this means we are ignoring validValues; values won't be in legends if not in data
-  const visualisableFields = fieldDetails.filter(
-    (field) =>
-      field.canVisualise &&
-      (!field.primitiveType ||
-        field.primitiveType === FieldTypes.STRING ||
-        field.primitiveType === FieldTypes.BOOLEAN),
-  );
+  const visualisableFields = fieldDetails.filter(isVisualisableField);
 
   const valueSets: Record<string, Set<string>> = {};
   visualisableFields.forEach((field) => {
