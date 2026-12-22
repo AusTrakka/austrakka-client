@@ -90,7 +90,9 @@ function HeatMap(props: PlotTypeProps) {
       const localCatFields: ProjectViewField[] = fields.filter(
         (field) =>
           field.canVisualise &&
-          (field.primitiveType === FieldTypes.STRING || field.primitiveType === null),
+          (field.primitiveType === FieldTypes.STRING ||
+            field.primitiveType === null ||
+            field.primitiveType === FieldTypes.BOOLEAN),
       );
       setCategoricalFields(localCatFields.map((field) => field.columnName));
       // Mandatory fields: one categorical field

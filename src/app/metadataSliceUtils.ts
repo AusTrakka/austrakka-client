@@ -130,7 +130,10 @@ export function calculateUniqueValues(
   // this means we are ignoring validValues; values won't be in legends if not in data
   const visualisableFields = fieldDetails.filter(
     (field) =>
-      field.canVisualise && (!field.primitiveType || field.primitiveType === FieldTypes.STRING),
+      field.canVisualise &&
+      (!field.primitiveType ||
+        field.primitiveType === FieldTypes.STRING ||
+        field.primitiveType === FieldTypes.BOOLEAN),
   );
 
   const valueSets: Record<string, Set<string>> = {};

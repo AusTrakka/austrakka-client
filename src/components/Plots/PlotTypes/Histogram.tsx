@@ -82,7 +82,9 @@ function Histogram(props: PlotTypeProps) {
         .filter(
           (field) =>
             field.canVisualise &&
-            (field.primitiveType === FieldTypes.STRING || field.primitiveType === null),
+            (field.primitiveType === FieldTypes.STRING ||
+              field.primitiveType === null ||
+              field.primitiveType === FieldTypes.BOOLEAN),
         )
         .map((field) => field.columnName);
       setCategoricalFields(localCatFields);

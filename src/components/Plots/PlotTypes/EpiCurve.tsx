@@ -122,7 +122,9 @@ function EpiCurve(props: PlotTypeProps) {
       const localCatFields: ProjectViewField[] = fields.filter(
         (field) =>
           field.canVisualise &&
-          (field.primitiveType === FieldTypes.STRING || field.primitiveType === null),
+          (field.primitiveType === FieldTypes.STRING ||
+            field.primitiveType === null ||
+            field.primitiveType === FieldTypes.BOOLEAN),
       );
       setCategoricalFields(localCatFields.map((field) => field.columnName));
       // Note we do not set a preferred starting colour field; starting value is None
