@@ -190,7 +190,7 @@ function TableConfig(props: TableConfigProps) {
         <GlobalOptions pivotConfig={pivotConfig} setPivotConfig={setPivotConfig} />
         <Shortcuts sortedFields={sortedFields} setPivotConfig={setPivotConfig} />
       </Box>
-      <Box sx={{ mt: 'auto', mb: 1, display: 'flex', justifyContent: 'flex-start' }}>
+      <Box sx={{ mt: 'auto', pb: 2, display: 'flex', justifyContent: 'flex-start' }}>
         <Button
           variant="outlined"
           color="error"
