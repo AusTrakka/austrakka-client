@@ -47,6 +47,7 @@ interface SortableFieldListProps {
   ) => void;
   unavailableFields?: Set<string>;
   placeholder?: string;
+  selectAll?: boolean;
 }
 
 function getFieldType(field?: Field): FieldTypes {
@@ -144,6 +145,7 @@ export function SortableFieldList({
   onOpenItemMenu,
   unavailableFields = new Set(),
   placeholder = 'Select fields',
+  selectAll = false,
 }: SortableFieldListProps) {
   const fieldMap = useMemo(() => {
     const map = new Map<string, Field>();
@@ -175,7 +177,7 @@ export function SortableFieldList({
         size="small"
         renderTags={() => null}
         disableCloseOnSelect
-        options={[SELECT_ALL, ...allColumnNames]}
+        options={selectAll ? [SELECT_ALL, ...allColumnNames] : allColumnNames}
         value={selectedFieldNames}
         onChange={(_, newValues) => {
           if (newValues.includes(SELECT_ALL)) {

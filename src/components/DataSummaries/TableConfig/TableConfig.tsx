@@ -175,6 +175,7 @@ function TableConfig(props: TableConfigProps) {
             onChange={handleDisplayFieldsChange}
             onOpenItemMenu={openDisplayFieldMenu}
             unavailableFields={UNAVAILABLE_FIELDS}
+            selectAll
           />
           <DisplayFieldMenu
             anchorEl={displayAnchorEl}
