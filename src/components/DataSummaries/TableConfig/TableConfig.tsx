@@ -23,6 +23,7 @@ import {
 import { DisplayFieldMenu } from './DisplayFieldMenu';
 import { GlobalOptions } from './GlobalOptions';
 import { GroupByFieldMenu } from './GroupByFieldMenu';
+import { Shortcuts } from './Shortcuts';
 import { SortableFieldList } from './SortableFieldList';
 
 interface TableConfigProps {
@@ -187,6 +188,7 @@ function TableConfig(props: TableConfigProps) {
           />
         </Box>
         <GlobalOptions pivotConfig={pivotConfig} setPivotConfig={setPivotConfig} />
+        <Shortcuts sortedFields={sortedFields} setPivotConfig={setPivotConfig} />
       </Box>
       <Box sx={{ mt: 'auto', mb: 1, display: 'flex', justifyContent: 'flex-start' }}>
         <Button

@@ -17,6 +17,8 @@ import {
   type GroupByBinSizeMap,
   type GroupByGranularityMap,
   type GroupByTopNMap,
+  INITIAL_PIVOT_CONFIG,
+  KNOWN_FIELD_TYPES,
   type PivotConfig,
   type RowRecord,
   TableOrientation,
@@ -39,22 +41,6 @@ interface DataSummariesProps {
   activeTable: TableType;
   setActiveTable: (table: TableType) => void;
 }
-
-const INITIAL_PIVOT_CONFIG: PivotConfig = {
-  groupByFields: [],
-  displayFields: [],
-  selectedAggregations: {},
-  groupByGranularity: {},
-  groupByBinSize: {},
-  showTotalCountFooter: true,
-  showRelativePercentages: false,
-  showAggFieldsAsRows: true,
-  hideEmptyNullGroups: false,
-  groupByTopNSize: {},
-  groupByTopNGlobal: {},
-};
-
-const KNOWN_FIELD_TYPES = new Set<string>(Object.values(FieldTypes));
 
 function fieldType(field: ProjectViewField | MetaDataColumn): FieldTypes {
   const raw = field.primitiveType ?? field.metaDataColumnTypeName;

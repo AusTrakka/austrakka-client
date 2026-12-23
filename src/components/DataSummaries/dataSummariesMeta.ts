@@ -1,4 +1,7 @@
+import type { SvgIconComponent } from '@mui/icons-material';
+import FactCheckIcon from '@mui/icons-material/FactCheck';
 import { FieldTypes } from '../../constants/fieldTypes';
+import type { Field } from '../../types/dtos';
 
 export const DOCS_URL = `/docs/Web-Interface/DataViews/data-summary-table`;
 
@@ -128,3 +131,47 @@ export interface PivotOptions {
   showRelativePercentages?: boolean;
   hideEmptyNullGroups?: boolean;
 }
+
+export const INITIAL_PIVOT_CONFIG: PivotConfig = {
+  groupByFields: [],
+  displayFields: [],
+  selectedAggregations: {},
+  groupByGranularity: {},
+  groupByBinSize: {},
+  showTotalCountFooter: true,
+  showRelativePercentages: false,
+  showAggFieldsAsRows: true,
+  hideEmptyNullGroups: false,
+  groupByTopNSize: {},
+  groupByTopNGlobal: {},
+};
+
+export const KNOWN_FIELD_TYPES = new Set<string>(Object.values(FieldTypes));
+
+export interface PreConfiguredReport {
+  id: string;
+  name: string;
+  icon: SvgIconComponent;
+  description: string;
+  getConfig: (fields: Field[]) => PivotConfig;
+}
+
+export const preConfiguredReports: readonly PreConfiguredReport[] = [
+  {
+    id: 'metadata-completeness',
+    name: 'Metadata completeness',
+    icon: FactCheckIcon,
+    description: 'Shows a row for each field and how many values are filled vs empty',
+    getConfig: (fields) => {
+      const columnNames = fields.map((f) => f.columnName);
+
+      return {
+        ...INITIAL_PIVOT_CONFIG,
+        displayFields: columnNames,
+        selectedAggregations: Object.fromEntries(
+          columnNames.map((c) => [c, [AggregationType.NonEmpty, AggregationType.Empty]]),
+        ),
+      };
+    },
+  },
+];
