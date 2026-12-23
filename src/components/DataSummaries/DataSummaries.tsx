@@ -1,14 +1,6 @@
-import { RestartAlt, SwapHoriz, Tune } from '@mui/icons-material';
-import {
-  Box,
-  Button,
-  CircularProgress,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material';
-import { useMemo, useState } from 'react';
+import { Tune } from '@mui/icons-material';
+import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
+import { useEffect, useMemo, useState } from 'react';
 import type { OrgMetadataState } from '../../app/orgMetadataSlice';
 import type { ProjectMetadataState } from '../../app/projectMetadataSlice';
 import { Theme } from '../../assets/themes/theme';
@@ -56,6 +48,7 @@ const INITIAL_PIVOT_CONFIG: PivotConfig = {
   groupByBinSize: {},
   showTotalCountFooter: true,
   showRelativePercentages: false,
+  showAggFieldsAsRows: true,
   hideEmptyNullGroups: false,
   groupByTopNSize: {},
   groupByTopNGlobal: {},
@@ -76,9 +69,11 @@ function DataSummaries(props: DataSummariesProps) {
 
   const [pivotConfig, setPivotConfig] = useState<PivotConfig>(INITIAL_PIVOT_CONFIG);
   const [orientation, setOrientation] = useState<TableOrientation>(
-    TableOrientation.FieldsHorizontal,
+    INITIAL_PIVOT_CONFIG.showAggFieldsAsRows
+      ? TableOrientation.FieldsVertical
+      : TableOrientation.FieldsHorizontal,
   );
-  const [configDrawerOpen, setConfigDrawerOpen] = useState(false);
+  const [configDrawerOpen, setConfigDrawerOpen] = useState(true);
   const loaded = hasCompleteData(data?.loadingState);
   const rawFields = data?.fields;
   const fields: ProjectViewField[] | MetaDataColumn[] = Array.isArray(rawFields) ? rawFields : [];
@@ -105,9 +100,18 @@ function DataSummaries(props: DataSummariesProps) {
     [fields],
   );
 
+  useEffect(() => {
+    // Set table orientation based on config prop
+    if (pivotConfig.showAggFieldsAsRows) {
+      setOrientation(TableOrientation.FieldsVertical);
+    } else {
+      setOrientation(TableOrientation.FieldsHorizontal);
+    }
+  }, [pivotConfig.showAggFieldsAsRows]);
+
   function handleReset() {
     setPivotConfig(INITIAL_PIVOT_CONFIG);
-    setOrientation(TableOrientation.FieldsHorizontal);
+    setOrientation(TableOrientation.FieldsVertical);
   }
 
   // Compute pivot
@@ -181,35 +185,13 @@ function DataSummaries(props: DataSummariesProps) {
             variant="outlined"
             color="primary"
             startIcon={<Tune fontSize="small" />}
-            onClick={() => setConfigDrawerOpen(true)}
+            onClick={() => setConfigDrawerOpen(!configDrawerOpen)}
             sx={{ textTransform: 'none' }}
           >
             <Typography variant="button" component="span" sx={{ textTransform: 'none' }}>
-              Configure table
+              {configDrawerOpen ? 'Hide controls' : 'Open controls'}
             </Typography>
           </Button>
-          <Tooltip
-            title={
-              orientation === TableOrientation.FieldsHorizontal
-                ? 'Show aggregation fields as rows'
-                : 'Show aggregation fields as columns'
-            }
-            arrow
-          >
-            <IconButton
-              size="small"
-              disabled={showEmptyState}
-              onClick={() =>
-                setOrientation((prev) =>
-                  prev === TableOrientation.FieldsHorizontal
-                    ? TableOrientation.FieldsVertical
-                    : TableOrientation.FieldsHorizontal,
-                )
-              }
-            >
-              <SwapHoriz fontSize="small" />
-            </IconButton>
-          </Tooltip>
           <ExportTableData
             dataToExport={activeExportData}
             headers={activeExportHeaders}
@@ -217,11 +199,6 @@ function DataSummaries(props: DataSummariesProps) {
             fileNamePrefix="data_summary"
             formatFields={false} // Required to ensure fields are formatted as presented in the table (particularly for date fields)
           />
-          <Tooltip title="Reset table configuration" arrow>
-            <IconButton size="small" onClick={handleReset} color="error" disabled={showEmptyState}>
-              <RestartAlt fontSize="small" />
-            </IconButton>
-          </Tooltip>
         </Stack>
       </Stack>
     </div>
@@ -246,7 +223,40 @@ function DataSummaries(props: DataSummariesProps) {
   }
 
   return (
-    <Box display="flex" flexDirection="column" minHeight={0} flex={1} overflow="hidden">
+    <Box display="flex" flexDirection="row" minHeight={0} flex={1} overflow="hidden">
+      <Box
+        display="flex"
+        flexDirection="column"
+        minHeight={0}
+        minWidth={0}
+        flex={1}
+        overflow="hidden"
+      >
+        {orientation === TableOrientation.FieldsHorizontal && (
+          <HorizontalModeTable
+            horizontalTableRows={horizontalData.tableRows}
+            horizontalColumnTotals={horizontalData.columnTotals}
+            pivotConfig={pivotConfig}
+            fieldLabelByKey={fieldLabelByKey}
+            headerControls={tableHeaderControls}
+            emptyStateMessage={emptyStateMessage}
+            shouldShowTable={shouldShowTable}
+          />
+        )}
+
+        {orientation === TableOrientation.FieldsVertical && (
+          <VerticalModeTable
+            verticalTableRows={verticalData.tableRows}
+            verticalColumnTotals={verticalData.columnTotals}
+            verticalAggregationColumns={verticalData.verticalAggregationColumns}
+            pivotConfig={pivotConfig}
+            fieldLabelByKey={fieldLabelByKey}
+            headerControls={tableHeaderControls}
+            emptyStateMessage={emptyStateMessage}
+            shouldShowTable={shouldShowTable}
+          />
+        )}
+      </Box>
       <CustomDrawer drawerOpen={configDrawerOpen} setDrawerOpen={setConfigDrawerOpen}>
         <TableConfig
           rows={rows}
@@ -257,31 +267,6 @@ function DataSummaries(props: DataSummariesProps) {
           sortedFields={sortedFields}
         />
       </CustomDrawer>
-
-      {orientation === TableOrientation.FieldsHorizontal && (
-        <HorizontalModeTable
-          horizontalTableRows={horizontalData.tableRows}
-          horizontalColumnTotals={horizontalData.columnTotals}
-          pivotConfig={pivotConfig}
-          fieldLabelByKey={fieldLabelByKey}
-          headerControls={tableHeaderControls}
-          emptyStateMessage={emptyStateMessage}
-          shouldShowTable={shouldShowTable}
-        />
-      )}
-
-      {orientation === TableOrientation.FieldsVertical && (
-        <VerticalModeTable
-          verticalTableRows={verticalData.tableRows}
-          verticalColumnTotals={verticalData.columnTotals}
-          verticalAggregationColumns={verticalData.verticalAggregationColumns}
-          pivotConfig={pivotConfig}
-          fieldLabelByKey={fieldLabelByKey}
-          headerControls={tableHeaderControls}
-          emptyStateMessage={emptyStateMessage}
-          shouldShowTable={shouldShowTable}
-        />
-      )}
     </Box>
   );
 }

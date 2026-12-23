@@ -118,6 +118,16 @@ export function GlobalOptions({ pivotConfig, setPivotConfig }: GlobalOptionsProp
       onChange: handleShowTotalCountFooterChange,
     },
     {
+      id: 'showAggFieldsAsRows',
+      label: 'Show aggregation fields as rows',
+      checked: pivotConfig.showAggFieldsAsRows,
+      onChange: (show: boolean) =>
+        setPivotConfig((prev) => ({
+          ...prev,
+          showAggFieldsAsRows: show,
+        })),
+    },
+    {
       id: 'showRelativePercentages',
       label: 'Show relative percentages',
       description:

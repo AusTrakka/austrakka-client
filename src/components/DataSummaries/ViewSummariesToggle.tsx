@@ -1,7 +1,6 @@
 import PivotTableChartIcon from '@mui/icons-material/PivotTableChart';
 import TableChartIcon from '@mui/icons-material/TableChart';
-import { Box, Button, Typography } from '@mui/material';
-import { useState } from 'react';
+import { Button, ButtonGroup, Typography } from '@mui/material';
 import { Theme } from '../../assets/themes/theme';
 import { TableType } from '../ProjectOverview/ProjectSamplesTable';
 
@@ -10,63 +9,56 @@ type ViewSummariesToggleProps = {
   setActiveTable: (table: TableType) => void;
 };
 
+const options = [
+  { type: TableType.RawMetadata, label: 'Raw metadata', icon: <TableChartIcon /> },
+  { type: TableType.SummaryMetadata, label: 'Summary table', icon: <PivotTableChartIcon /> },
+];
+
 function ViewSummariesToggle(props: ViewSummariesToggleProps) {
   const { activeTable, setActiveTable } = props;
-  const [isHovered, setIsHovered] = useState(false);
-
-  function handleToggle() {
-    const table =
-      activeTable === TableType.RawMetadata ? TableType.SummaryMetadata : TableType.RawMetadata;
-    setActiveTable(table);
-  }
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'row',
-        alignItems: 'center',
-        position: 'relative',
-        cursor: 'pointer',
-        borderRadius: 2,
-        backgroundColor: isHovered ? Theme.PrimaryGrey700 : 'transparent',
-        transition: 'all 0.2s ease',
-      }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onClick={handleToggle}
+    <ButtonGroup
+      variant="contained"
+      disableElevation
+      aria-label="Table view"
+      sx={{ borderRadius: 6 }}
     >
-      <Button
-        sx={{
-          textTransform: 'none',
-          color: isHovered ? 'white' : Theme.PrimaryGrey700,
-          minWidth: 0,
-          borderRadius: 6,
-        }}
-      >
-        {activeTable === TableType.RawMetadata ? (
-          <>
-            <PivotTableChartIcon />
-            <Typography
-              variant="body2"
-              sx={{ color: isHovered ? 'white' : Theme.PrimaryGrey700, pl: 1 }}
-            >
-              View summary table
+      {options.map(({ type, label, icon }) => {
+        const isSelected = activeTable === type;
+
+        return (
+          <Button
+            key={type}
+            startIcon={icon}
+            aria-pressed={isSelected}
+            onClick={() => setActiveTable(type)}
+            sx={{
+              textTransform: 'none',
+              px: 2,
+              fontWeight: 600, // same weight as "Configure table", on both buttons
+              border: 'none',
+              transition: 'background-color 0.15s ease, color 0.15s ease',
+
+              backgroundColor: isSelected ? Theme.SecondaryMain700 : Theme.PrimaryGrey200,
+              color: isSelected ? 'white' : Theme.PrimaryGrey800,
+
+              '&:hover': {
+                backgroundColor: isSelected ? Theme.SecondaryMain900 : Theme.PrimaryGrey300,
+              },
+
+              '&:not(:last-of-type)': { borderRight: 'none' },
+              '&:first-of-type': { borderTopLeftRadius: 4, borderBottomLeftRadius: 4 },
+              '&:last-of-type': { borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+            }}
+          >
+            <Typography variant="button" sx={{ textTransform: 'none' }}>
+              {label}
             </Typography>
-          </>
-        ) : (
-          <>
-            <TableChartIcon />
-            <Typography
-              variant="body2"
-              sx={{ color: isHovered ? 'white' : Theme.PrimaryGrey700, pl: 1 }}
-            >
-              View raw metadata
-            </Typography>
-          </>
-        )}
-      </Button>
-    </Box>
+          </Button>
+        );
+      })}
+    </ButtonGroup>
   );
 }
 

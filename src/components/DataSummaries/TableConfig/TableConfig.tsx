@@ -7,7 +7,6 @@ import {
   type SetStateAction,
   useState,
 } from 'react';
-import { Theme } from '../../../assets/themes/theme';
 import type { MetaDataColumn, ProjectViewField } from '../../../types/dtos';
 import { DOCS_URL } from '../../DataSummaries/dataSummariesMeta';
 import {
@@ -121,7 +120,7 @@ function TableConfig(props: TableConfigProps) {
   return (
     <Box
       sx={{
-        width: 400,
+        width: 300,
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
@@ -191,15 +190,15 @@ function TableConfig(props: TableConfigProps) {
       </Box>
       <Box sx={{ mt: 'auto', mb: 1, display: 'flex', justifyContent: 'flex-start' }}>
         <Button
+          variant="outlined"
+          color="error"
           startIcon={<RestartAlt fontSize="small" />}
           onClick={handleReset}
           sx={{
             textTransform: 'none',
-            backgroundColor: Theme.PrimaryGrey200,
-            '&:hover': { backgroundColor: Theme.PrimaryGrey300 },
           }}
         >
-          Reset to default
+          Reset
         </Button>
       </Box>
     </Box>

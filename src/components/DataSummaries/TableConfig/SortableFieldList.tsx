@@ -12,6 +12,7 @@ import { FIELD_TYPE_COLOURS, FIELD_TYPE_ICONS } from '../../Fields/fieldsMeta';
 
 const KNOWN_FIELD_TYPES = new Set<string>(Object.values(FieldTypes));
 const FONT_SIZE_SMALL = 14;
+const SELECT_ALL = '__select_all_fields__';
 
 const rowBoxSx = {
   display: 'flex',
@@ -153,6 +154,9 @@ export function SortableFieldList({
   }, [fields]);
 
   const allColumnNames = useMemo(() => fields.map((f) => f.columnName), [fields]);
+  const selectable = allColumnNames.filter((c) => !unavailableFields.has(c));
+  const allSelected =
+    selectable.length > 0 && selectable.every((c) => selectedFieldNames.includes(c));
 
   return (
     <Box>
@@ -171,23 +175,42 @@ export function SortableFieldList({
         size="small"
         renderTags={() => null}
         disableCloseOnSelect
-        options={allColumnNames}
+        options={[SELECT_ALL, ...allColumnNames]}
         value={selectedFieldNames}
-        onChange={(_, newValues) => onChange(newValues)}
+        onChange={(_, newValues) => {
+          if (newValues.includes(SELECT_ALL)) {
+            if (allSelected) {
+              onChange(selectedFieldNames.filter((c) => !selectable.includes(c)));
+            } else {
+              onChange([...new Set([...selectedFieldNames, ...selectable])]);
+            }
+          } else {
+            onChange(newValues);
+          }
+        }}
         getOptionDisabled={(colName) => unavailableFields.has(colName)}
-        getOptionLabel={(colName) => fieldMap.get(colName)?.headerName ?? colName}
+        getOptionLabel={(c) =>
+          c === SELECT_ALL ? 'Select all' : (fieldMap.get(c)?.headerName ?? c)
+        }
         renderOption={(props, colName, { selected }) => {
           const { key, ...otherProps } = props;
           const isUnavailable = unavailableFields.has(colName);
-          const label = fieldMap.get(colName)?.headerName ?? colName;
+          const isSelectAll = colName === SELECT_ALL;
+          const label = isSelectAll ? 'Select all' : (fieldMap.get(colName)?.headerName ?? colName);
 
           return (
-            <li key={key} {...otherProps}>
+            <Box
+              component="li"
+              key={key}
+              {...otherProps}
+              sx={isSelectAll ? { borderBottom: 1, borderColor: 'divider' } : undefined}
+            >
               <Checkbox
-                checked={selected}
-                sx={{ '& .MuiSvgIcon-root': { fontSize: FONT_SIZE_SMALL } }}
+                checked={isSelectAll ? allSelected : selected}
+                indeterminate={isSelectAll && allSelected}
+                sx={{ p: 0.5, mr: 0.5, '& .MuiSvgIcon-root': { fontSize: FONT_SIZE_SMALL } }}
               />
-              <Box component="span" sx={{ flexGrow: 1 }}>
+              <Box component="span" sx={{ flexGrow: 1, fontSize: FONT_SIZE_SMALL }}>
                 {label}
               </Box>
               {isUnavailable && (
@@ -195,7 +218,7 @@ export function SortableFieldList({
                   <InfoOutlined fontSize="small" color="action" />
                 </Tooltip>
               )}
-            </li>
+            </Box>
           );
         }}
         renderInput={(params) => (

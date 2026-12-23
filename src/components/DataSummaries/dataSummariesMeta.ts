@@ -3,8 +3,8 @@ import { FieldTypes } from '../../constants/fieldTypes';
 export const DOCS_URL = `/docs/Web-Interface/DataViews/data-summary-table`;
 
 export enum TableOrientation {
-  FieldsHorizontal = 'fieldsHorizontal',
-  FieldsVertical = 'fieldsVertical',
+  FieldsHorizontal = 'fieldsHorizontal', // Aggregation fields are shown as columns
+  FieldsVertical = 'fieldsVertical', // Aggregation fields are shown as rows
 }
 export const BLANK_GROUP_VALUE = '-';
 export const OTHER_GROUP_VALUE = 'Other';
@@ -108,6 +108,7 @@ export interface PivotConfig {
   groupByGranularity: GroupByGranularityMap;
   groupByBinSize: GroupByBinSizeMap;
   showTotalCountFooter: boolean;
+  showAggFieldsAsRows: boolean;
   showRelativePercentages: boolean;
   hideEmptyNullGroups: boolean;
   groupByTopNSize: GroupByTopNMap;
