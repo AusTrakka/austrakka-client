@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
   AGG_TYPE_LABELS,
   type PivotConfig,
@@ -99,7 +99,7 @@ export function useHorizontalPivotData({
   ]);
 
   // Compute export rows
-  const exportRows = useMemo(() => {
+  const getExportRows = useCallback(() => {
     if (!shouldShowTable) return [];
 
     const rows = tableRows.map((row) => {
@@ -160,6 +160,6 @@ export function useHorizontalPivotData({
     tableRows,
     columnTotals,
     exportHeaders,
-    exportRows,
+    getExportRows,
   };
 }

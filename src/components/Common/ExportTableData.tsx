@@ -9,7 +9,7 @@ import { generateFilename } from '../../utilities/fileUtils';
 // Do not recalculate CSV data when filters are reapplied or removed
 // This will only be effective so long as the export filename is not changed
 interface ExportTableDataProps {
-  dataToExport: any[];
+  dataToExport: any[] | (() => any[]);
   disabled: boolean;
   fileNamePrefix: string;
   headers?: string[];
@@ -23,19 +23,20 @@ function ExportTableData(props: ExportTableDataProps) {
   const exportData = async () => {
     setExportCSVStatus(LoadingState.LOADING);
 
-    if (dataToExport.length === 0) {
-      setExportCSVStatus(LoadingState.IDLE);
-      return;
-    }
-
     try {
+      const data = typeof dataToExport === 'function' ? dataToExport() : dataToExport;
+
+      if (data.length === 0) {
+        setExportCSVStatus(LoadingState.IDLE);
+        return;
+      }
       const fileName = generateFilename(fileNamePrefix);
-      const filesize = estimateCSVSize(dataToExport, formatFields);
+      const filesize = estimateCSVSize(data, formatFields);
       const fileStream = streamSaver.createWriteStream(`${fileName}.csv`, {
         size: filesize,
       });
 
-      const readable = generateCSVStream(dataToExport, formatFields, headers); // ReadableStream<Uint8Array>
+      const readable = generateCSVStream(data, formatFields, headers); // ReadableStream<Uint8Array>
 
       await readable.pipeTo(fileStream);
       setExportCSVStatus(LoadingState.IDLE);
@@ -74,7 +75,9 @@ function ExportTableData(props: ExportTableDataProps) {
               exportData();
             }}
             disabled={
-              disabled || exportCSVStatus === LoadingState.LOADING || dataToExport.length < 1
+              disabled ||
+              exportCSVStatus === LoadingState.LOADING ||
+              (Array.isArray(dataToExport) && dataToExport.length === 0)
             }
             color={disabled ? 'secondary' : 'default'}
           >

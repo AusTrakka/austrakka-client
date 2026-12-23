@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
   AGG_TYPE_LABELS,
   type AggregationType,
@@ -102,7 +102,7 @@ export function useVerticalPivotData({
     ];
   }, [pivotConfig.groupByFields, fieldLabelByKey, verticalAggregationColumns]);
 
-  const exportRows = useMemo(() => {
+  const getExportRows = useCallback(() => {
     if (!shouldShowTable) return [];
 
     const rows = tableRows.map((row) => {
@@ -160,6 +160,6 @@ export function useVerticalPivotData({
     columnTotals,
     verticalAggregationColumns,
     exportHeaders,
-    exportRows,
+    getExportRows,
   };
 }

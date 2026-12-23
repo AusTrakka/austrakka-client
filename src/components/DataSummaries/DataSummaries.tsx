@@ -1,6 +1,6 @@
 import { Tune } from '@mui/icons-material';
 import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { OrgMetadataState } from '../../app/orgMetadataSlice';
 import type { ProjectMetadataState } from '../../app/projectMetadataSlice';
 import { Theme } from '../../assets/themes/theme';
@@ -20,6 +20,7 @@ import {
   INITIAL_PIVOT_CONFIG,
   KNOWN_FIELD_TYPES,
   type PivotConfig,
+  type PivotGroup,
   type RowRecord,
   TableOrientation,
 } from './dataSummariesMeta';
@@ -49,16 +50,12 @@ function fieldType(field: ProjectViewField | MetaDataColumn): FieldTypes {
   }
   return FieldTypes.STRING;
 }
+const EMPTY_GROUPS: PivotGroup[] = [];
 
 function DataSummaries(props: DataSummariesProps) {
   const { data, metadata, activeTable, setActiveTable } = props;
 
   const [pivotConfig, setPivotConfig] = useState<PivotConfig>(INITIAL_PIVOT_CONFIG);
-  const [orientation, setOrientation] = useState<TableOrientation>(
-    INITIAL_PIVOT_CONFIG.showAggFieldsAsRows
-      ? TableOrientation.FieldsVertical
-      : TableOrientation.FieldsHorizontal,
-  );
   const [configDrawerOpen, setConfigDrawerOpen] = useState(true);
   const loaded = hasCompleteData(data?.loadingState);
   const rawFields = data?.fields;
@@ -86,18 +83,12 @@ function DataSummaries(props: DataSummariesProps) {
     [fields],
   );
 
-  useEffect(() => {
-    // Set table orientation based on config prop
-    if (pivotConfig.showAggFieldsAsRows) {
-      setOrientation(TableOrientation.FieldsVertical);
-    } else {
-      setOrientation(TableOrientation.FieldsHorizontal);
-    }
-  }, [pivotConfig.showAggFieldsAsRows]);
+  const orientation = pivotConfig.showAggFieldsAsRows
+    ? TableOrientation.FieldsVertical
+    : TableOrientation.FieldsHorizontal;
 
   function handleReset() {
     setPivotConfig(INITIAL_PIVOT_CONFIG);
-    setOrientation(TableOrientation.FieldsVertical);
   }
 
   // Compute pivot
@@ -130,30 +121,22 @@ function DataSummaries(props: DataSummariesProps) {
     </Typography>
   );
 
-  // Compute horizontal and vertical pivot data and export data
   const verticalData = useVerticalPivotData({
-    pivotGroups,
+    pivotGroups: orientation === TableOrientation.FieldsVertical ? pivotGroups : EMPTY_GROUPS,
     pivotConfig,
     fieldLabelByKey,
     shouldShowTable,
   });
 
   const horizontalData = useHorizontalPivotData({
-    pivotGroups,
+    pivotGroups: orientation === TableOrientation.FieldsVertical ? EMPTY_GROUPS : pivotGroups,
     pivotConfig,
     fieldLabelByKey,
     shouldShowTable,
   });
 
-  const activeExportData =
-    orientation === TableOrientation.FieldsHorizontal
-      ? horizontalData.exportRows
-      : verticalData.exportRows;
-
-  const activeExportHeaders =
-    orientation === TableOrientation.FieldsHorizontal
-      ? horizontalData.exportHeaders
-      : verticalData.exportHeaders;
+  const activeData =
+    orientation === TableOrientation.FieldsVertical ? verticalData : horizontalData;
 
   const tableHeaderControls = (
     <div
@@ -179,8 +162,8 @@ function DataSummaries(props: DataSummariesProps) {
             </Typography>
           </Button>
           <ExportTableData
-            dataToExport={activeExportData}
-            headers={activeExportHeaders}
+            dataToExport={activeData.getExportRows}
+            headers={activeData.exportHeaders}
             disabled={showEmptyState}
             fileNamePrefix="data_summary"
             formatFields={false} // Required to ensure fields are formatted as presented in the table (particularly for date fields)
