@@ -4,6 +4,8 @@ import { ColumnGroup } from 'primereact/columngroup';
 import { DataTable } from 'primereact/datatable';
 import { Row } from 'primereact/row';
 import { type ReactNode, useMemo, useRef } from 'react';
+import sortIcon from '../TableComponents/SortIcon';
+import type { SortState } from './dataSummariesMeta';
 import { AGG_TYPE_LABELS, type PivotConfig, TOTAL_FIELD } from './dataSummariesMeta';
 import { PivotCell } from './PivotCell'; // Custom or inline cell renderer
 
@@ -15,6 +17,8 @@ interface HorizontalModeTableProps {
   headerControls: ReactNode;
   emptyStateMessage: ReactNode;
   shouldShowTable: boolean;
+  sort: SortState | null;
+  setSort: (sort: SortState | null) => void;
 }
 
 export function HorizontalModeTable({
@@ -25,6 +29,8 @@ export function HorizontalModeTable({
   headerControls,
   emptyStateMessage,
   shouldShowTable,
+  sort,
+  setSort,
 }: HorizontalModeTableProps) {
   const tableRef = useRef<DataTable<Record<string, unknown>[]>>(null);
 
@@ -47,6 +53,14 @@ export function HorizontalModeTable({
       key={tableKey}
       ref={tableRef}
       value={shouldShowTable ? horizontalTableRows : []}
+      lazy
+      sortField={sort?.key}
+      sortOrder={sort?.order}
+      removableSort
+      sortIcon={sortIcon}
+      onSort={(e) =>
+        setSort(e.sortOrder ? { key: e.sortField, order: e.sortOrder as 1 | -1 } : null)
+      }
       size="small"
       showGridlines
       className="my-flexible-table"
@@ -61,18 +75,22 @@ export function HorizontalModeTable({
           <Row>
             {pivotConfig.groupByFields.map((col) => (
               <Column
+                field={col}
                 key={col}
                 header={fieldLabelByKey[col] ?? col}
                 rowSpan={headerRowSpan}
                 className="flexible-column"
                 bodyClassName="value-cells"
+                sortable
               />
             ))}
             <Column
+              field={TOTAL_FIELD}
               header="Total records"
               rowSpan={headerRowSpan}
               className="flexible-column"
               bodyClassName="value-cells"
+              sortable
             />
             {pivotConfig.displayFields.map((col) => {
               const aggsForCol = pivotConfig.selectedAggregations[col] ?? [];
@@ -96,9 +114,11 @@ export function HorizontalModeTable({
                 (pivotConfig.selectedAggregations[col] ?? []).map((agg) => (
                   <Column
                     key={`${col}__${agg}`}
+                    field={`${col}__${agg}`}
                     header={AGG_TYPE_LABELS[agg]}
                     className="flexible-column"
                     bodyClassName="value-cells"
+                    sortable
                   />
                 )),
               )}
@@ -161,6 +181,7 @@ export function HorizontalModeTable({
             showPercentage={pivotConfig.showRelativePercentages}
           />
         )}
+        sortable
       />
       {pivotConfig.displayFields.flatMap((col) =>
         (pivotConfig.selectedAggregations[col] ?? []).map((agg) => {
@@ -178,6 +199,7 @@ export function HorizontalModeTable({
                   showPercentage={pivotConfig.showRelativePercentages}
                 />
               )}
+              sortable
             />
           );
         }),

@@ -3,6 +3,8 @@ import { ColumnGroup } from 'primereact/columngroup';
 import { DataTable } from 'primereact/datatable';
 import { Row } from 'primereact/row';
 import { type ReactNode, useMemo, useRef } from 'react';
+import sortIcon from '../TableComponents/SortIcon';
+import type { SortState } from './dataSummariesMeta';
 import {
   AGG_TYPE_LABELS,
   type AggregationType,
@@ -20,6 +22,8 @@ interface VerticalModeTableProps {
   headerControls: ReactNode;
   emptyStateMessage: ReactNode;
   shouldShowTable: boolean;
+  sort: SortState | null;
+  setSort: (sort: SortState | null) => void;
 }
 
 function VerticalModeTable({
@@ -31,6 +35,8 @@ function VerticalModeTable({
   headerControls,
   emptyStateMessage,
   shouldShowTable,
+  sort,
+  setSort,
 }: VerticalModeTableProps) {
   const tableRef = useRef<DataTable<Record<string, unknown>[]>>(null);
 
@@ -42,6 +48,14 @@ function VerticalModeTable({
       key={tableKey}
       ref={tableRef}
       value={shouldShowTable ? verticalTableRows : []}
+      lazy
+      sortField={sort?.key}
+      sortOrder={sort?.order}
+      removableSort
+      sortIcon={sortIcon}
+      onSort={(e) =>
+        setSort(e.sortOrder ? { key: e.sortField, order: e.sortOrder as 1 | -1 } : null)
+      }
       size="small"
       className="my-flexible-table"
       scrollable
@@ -54,26 +68,38 @@ function VerticalModeTable({
       headerColumnGroup={
         <ColumnGroup>
           <Row>
-            <Column header="Field" className="flexible-column" bodyClassName="value-cells" />
+            <Column
+              header="Field"
+              field="field"
+              className="flexible-column"
+              bodyClassName="value-cells"
+              sortable
+            />
             {pivotConfig.groupByFields.map((col) => (
               <Column
+                field={col}
                 key={col}
                 header={fieldLabelByKey[col] ?? col}
                 className="flexible-column"
                 bodyClassName="value-cells"
+                sortable
               />
             ))}
             <Column
+              field={TOTAL_FIELD}
               header="Total records"
               className="flexible-column"
               bodyClassName="value-cells"
+              sortable
             />
             {verticalAggregationColumns.map((agg) => (
               <Column
+                field={agg}
                 key={agg}
                 header={AGG_TYPE_LABELS[agg]}
                 className="flexible-column"
                 bodyClassName="value-cells"
+                sortable
               />
             ))}
           </Row>
@@ -109,14 +135,21 @@ function VerticalModeTable({
         ) : null
       }
     >
-      <Column field="field" className="flexible-column" bodyClassName="value-cells" />
+      <Column field="field" className="flexible-column" bodyClassName="value-cells" sortable />
       {pivotConfig.groupByFields.map((col) => (
-        <Column key={col} field={col} className="flexible-column" bodyClassName="value-cells" />
+        <Column
+          key={col}
+          field={col}
+          className="flexible-column"
+          bodyClassName="value-cells"
+          sortable
+        />
       ))}
       <Column
         field={TOTAL_FIELD}
         className="flexible-column"
         bodyClassName="value-cells"
+        sortable
         body={(rowData: Record<string, unknown>) => (
           <PivotCell
             value={rowData[TOTAL_FIELD] as ReactNode}
@@ -131,6 +164,7 @@ function VerticalModeTable({
           field={agg}
           className="flexible-column"
           bodyClassName="value-cells"
+          sortable
           body={(rowData: Record<string, unknown>) => (
             <PivotCell
               value={rowData[agg] as ReactNode}

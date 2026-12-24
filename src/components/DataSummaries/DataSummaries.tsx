@@ -1,6 +1,6 @@
 import { Tune } from '@mui/icons-material';
 import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { OrgMetadataState } from '../../app/orgMetadataSlice';
 import type { ProjectMetadataState } from '../../app/projectMetadataSlice';
 import { Theme } from '../../assets/themes/theme';
@@ -22,6 +22,7 @@ import {
   type PivotConfig,
   type PivotGroup,
   type RowRecord,
+  type SortState,
   TableOrientation,
 } from './dataSummariesMeta';
 import { HorizontalModeTable } from './HorizontalModeTable';
@@ -61,6 +62,7 @@ function DataSummaries(props: DataSummariesProps) {
   const rawFields = data?.fields;
   const fields: ProjectViewField[] | MetaDataColumn[] = Array.isArray(rawFields) ? rawFields : [];
   const rows: RowRecord[] = Array.isArray(metadata) ? (metadata as RowRecord[]) : [];
+  const [sort, setSort] = useState<SortState>(null);
 
   const fieldTypes: FieldTypeMap = useMemo(() => {
     const map: FieldTypeMap = {};
@@ -89,7 +91,13 @@ function DataSummaries(props: DataSummariesProps) {
 
   function handleReset() {
     setPivotConfig(INITIAL_PIVOT_CONFIG);
+    setSort(null);
   }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Sorting needs to be manually reset when orientation changes
+  useEffect(() => {
+    setSort(null);
+  }, [orientation]);
 
   // Compute pivot
   const pivotGroups = useMemo(
@@ -126,6 +134,7 @@ function DataSummaries(props: DataSummariesProps) {
     pivotConfig,
     fieldLabelByKey,
     shouldShowTable,
+    sort,
   });
 
   const horizontalData = useHorizontalPivotData({
@@ -133,6 +142,7 @@ function DataSummaries(props: DataSummariesProps) {
     pivotConfig,
     fieldLabelByKey,
     shouldShowTable,
+    sort,
   });
 
   const activeData =
@@ -210,6 +220,8 @@ function DataSummaries(props: DataSummariesProps) {
             headerControls={tableHeaderControls}
             emptyStateMessage={emptyStateMessage}
             shouldShowTable={shouldShowTable}
+            sort={sort}
+            setSort={setSort}
           />
         )}
 
@@ -223,6 +235,8 @@ function DataSummaries(props: DataSummariesProps) {
             headerControls={tableHeaderControls}
             emptyStateMessage={emptyStateMessage}
             shouldShowTable={shouldShowTable}
+            sort={sort}
+            setSort={setSort}
           />
         )}
       </Box>

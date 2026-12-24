@@ -175,3 +175,60 @@ export const preConfiguredReports: readonly PreConfiguredReport[] = [
     },
   },
 ];
+
+export type SortState = { key: string; order: 1 | -1 } | null;
+
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const PINNED_LAST = new Set<unknown>([
+  null,
+  undefined,
+  '',
+  '—',
+  BLANK_GROUP_VALUE,
+  OTHER_GROUP_VALUE,
+]);
+
+function compare(a: unknown, b: unknown, order: 1 | -1) {
+  const aLast = PINNED_LAST.has(a);
+  const bLast = PINNED_LAST.has(b);
+  if (aLast || bLast) return Number(aLast) - Number(bLast); // last in both directions
+  const diff = Number(a) - Number(b);
+  return order * (Number.isNaN(diff) ? collator.compare(String(a), String(b)) : diff);
+}
+
+export function sortPivotRows(
+  rows: Record<string, unknown>[],
+  sort: SortState,
+  blockKeys: string[], // outermost first
+) {
+  if (!sort) return rows;
+  const { key, order } = sort;
+
+  // Determine which blocks are fixed based on the clicked column
+  const clickedLevel = blockKeys.indexOf(key);
+  const fixedKeys = clickedLevel === -1 ? blockKeys : blockKeys.slice(0, clickedLevel);
+
+  // Compute the first occurrence of each block for all rows
+  const firstSeen = new Map<string, number>();
+  const blockPositions = new Map(
+    rows.map((row, rowIndex) => {
+      const positions = fixedKeys.map((_, level) => {
+        const blockId = JSON.stringify(fixedKeys.slice(0, level + 1).map((k) => row[k]));
+        if (!firstSeen.has(blockId)) firstSeen.set(blockId, rowIndex);
+        return firstSeen.get(blockId)!;
+      });
+      return [row, positions];
+    }),
+  );
+
+  // Sort by block position first, then by the clicked column
+  return [...rows].sort((a, b) => {
+    const aPositions = blockPositions.get(a)!;
+    const bPositions = blockPositions.get(b)!;
+    const level = aPositions.findIndex((position, i) => position !== bPositions[i]);
+
+    return level === -1
+      ? compare(a[key], b[key], order) // same block
+      : aPositions[level] - bPositions[level]; // different blocks keep their order
+  });
+}

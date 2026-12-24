@@ -3,7 +3,9 @@ import {
   AGG_TYPE_LABELS,
   type PivotConfig,
   type PivotGroup,
+  type SortState,
   SUMMABLE_AGGREGATION_TYPES,
+  sortPivotRows,
   TOTAL_FIELD,
   TOTAL_FIELD_LABEL,
 } from '../dataSummariesMeta';
@@ -13,6 +15,7 @@ interface UseHorizontalPivotDataParams {
   pivotConfig: PivotConfig;
   fieldLabelByKey: Record<string, string>;
   shouldShowTable: boolean;
+  sort: SortState;
 }
 
 export function useHorizontalPivotData({
@@ -20,9 +23,10 @@ export function useHorizontalPivotData({
   pivotConfig,
   fieldLabelByKey,
   shouldShowTable,
+  sort,
 }: UseHorizontalPivotDataParams) {
   // Compute horizontal table rows
-  const tableRows = useMemo(
+  const unsortedRows = useMemo(
     () =>
       pivotGroups.map((group) => {
         const row: Record<string, unknown> = {
@@ -42,6 +46,14 @@ export function useHorizontalPivotData({
       }),
     [pivotGroups, pivotConfig.displayFields, pivotConfig.selectedAggregations],
   );
+
+  // Sorting
+  const tableRows = useMemo(() => {
+    const { groupByFields } = pivotConfig;
+    const blockKeys = groupByFields.length > 1 ? [groupByFields[0]] : [];
+
+    return sortPivotRows(unsortedRows, sort, blockKeys);
+  }, [unsortedRows, sort, pivotConfig]);
 
   // Compute horizontal column totals
   const columnTotals = useMemo(() => {

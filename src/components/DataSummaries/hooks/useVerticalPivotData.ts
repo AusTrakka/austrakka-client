@@ -5,6 +5,8 @@ import {
   type PivotConfig,
   type PivotGroup,
   RECORD_COUNT_FALLBACK_KEY,
+  type SortState,
+  sortPivotRows,
   TOTAL_FIELD,
   TOTAL_FIELD_LABEL,
 } from '../dataSummariesMeta';
@@ -14,6 +16,14 @@ interface UseVerticalPivotDataParams {
   pivotConfig: PivotConfig;
   fieldLabelByKey: Record<string, string>;
   shouldShowTable: boolean;
+  sort: SortState;
+}
+
+// Columns whose blocks of rows must stay together when sorting
+function getVerticalBlockKeys(groupByFields: string[]): string[] {
+  if (groupByFields.length === 0) return [];
+  if (groupByFields.length === 1) return ['field'];
+  return ['field', groupByFields[0]];
 }
 
 export function useVerticalPivotData({
@@ -21,6 +31,7 @@ export function useVerticalPivotData({
   pivotConfig,
   fieldLabelByKey,
   shouldShowTable,
+  sort,
 }: UseVerticalPivotDataParams) {
   // Determine active aggregation columns
   const verticalAggregationColumns = useMemo(() => {
@@ -34,7 +45,7 @@ export function useVerticalPivotData({
   }, [pivotConfig.displayFields, pivotConfig.selectedAggregations]);
 
   // Compute table display rows
-  const tableRows = useMemo(() => {
+  const unsortedTableRows = useMemo(() => {
     const out: Record<string, unknown>[] = [];
     const fieldsToRender =
       pivotConfig.displayFields.length > 0
@@ -70,6 +81,12 @@ export function useVerticalPivotData({
     fieldLabelByKey,
     verticalAggregationColumns,
   ]);
+
+  // Sorting
+  const tableRows = useMemo(() => {
+    const blockKeys = getVerticalBlockKeys(pivotConfig.groupByFields);
+    return sortPivotRows(unsortedTableRows, sort, blockKeys);
+  }, [unsortedTableRows, sort, pivotConfig]);
 
   // Compute table totals
   const grandTotalRecords = useMemo(
